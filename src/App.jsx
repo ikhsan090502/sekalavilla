@@ -598,10 +598,10 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className={`grid gap-4 sm:gap-6 ${
+            <div className={`grid gap-3 sm:gap-6 ${
               gridCols === 1 ? 'grid-cols-1' :
-              gridCols === 2 ? 'grid-cols-1 sm:grid-cols-2' :
-              'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              gridCols === 2 ? 'grid-cols-2' :
+              'grid-cols-2 lg:grid-cols-3'
             }`}>
               {displayVillas.map(item => (
                 <VillaCard 

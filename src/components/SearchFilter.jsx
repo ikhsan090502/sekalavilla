@@ -445,27 +445,6 @@ export default function SearchFilter({
           </div>
         </div>
 
-        {/* INPUT PENCARIAN KATA KUNCI (SEARCH BAR) */}
-        <div className="relative">
-          <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-sand-400 text-sm"></i>
-          <input
-            type="text"
-            value={filters.search || ''}
-            onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-            placeholder="Cari no. villa (misal: villa no 3, #03, 3), nama unit, atau fasilitas..."
-            className="w-full bg-sand-50 border border-sand-200 rounded-2xl pl-11 pr-10 py-3 text-xs sm:text-sm font-medium text-sand-900 placeholder-sand-400 focus:outline-none focus:ring-2 focus:ring-brand-700 focus:bg-white transition"
-          />
-          {filters.search && (
-            <button
-              onClick={() => setFilters(prev => ({ ...prev, search: '' }))}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sand-400 hover:text-sand-700 text-xs w-6 h-6 flex items-center justify-center rounded-full hover:bg-sand-200"
-              title="Hapus pencarian"
-            >
-              <i className="fa-solid fa-xmark"></i>
-            </button>
-          )}
-        </div>
-
         {/* BARIS FILTER FORMULIR (LOKASI, ORANG, KAMAR, HARGA):
             Jika dari matcher kriteria aktif, bisa dibuka-tutup lewat tombol Ubah Kriteria;
             Jika default tanpa matcher, otomatis selalu terbuka */}

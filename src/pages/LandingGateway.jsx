@@ -3,6 +3,7 @@ import { formatRupiah, matchFacility } from '../data/initialData';
 import { POPULAR_FACILITIES, FACILITY_CATEGORIES } from '../components/SearchFilter';
 
 export default function LandingGateway({ onComplete, onSkip, settings, initialFilters = {}, villas = [] }) {
+  const [formModalOpen, setFormModalOpen] = useState(false);
   // Input State: Destinasi (Wajib memilih salah satu destinasi: tawangmangu / yogyakarta)
   const [destination, setDestination] = useState(
     initialFilters.location && initialFilters.location !== 'all'
@@ -388,8 +389,53 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
           </div>
         )}
 
-        {/* CARD CONTAINER PUTIH ELEGAN (WARNA PERSIS HALAMAN UTAMA) */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-8 shadow-xl border border-sand-200 space-y-5 sm:space-y-6">
+        {/* 1 TOMBOL UTAMA UNTUK MEMUNCULKAN POPUP FORM */}
+        <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-sand-200 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-brand-900 text-amber-300 flex items-center justify-center text-2xl mx-auto shadow-md">
+            <i className="fa-solid fa-magnifying-glass-location"></i>
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-brand-900">
+              Temukan Villa & Glamping Impian Anda
+            </h2>
+            <p className="text-xs sm:text-sm text-sand-600 leading-relaxed">
+              Pilih destinasi, jumlah tamu, kamar, dan fasilitas yang diinginkan dalam hitungan detik.
+            </p>
+          </div>
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setFormModalOpen(true)}
+              className="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-brand-950 font-black text-sm sm:text-base px-8 py-4 rounded-2xl border-2 border-amber-500 shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2.5 active:scale-95"
+            >
+              <i className="fa-solid fa-sliders"></i>
+              <span>Mulai Cari Villa Sesuai Kriteria</span>
+              <i className="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        {/* POPUP MODAL FORM DENGAN LATAR BELAKANG BLUR */}
+        {formModalOpen && (
+          <div
+            onClick={() => setFormModalOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl my-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setFormModalOpen(false)}
+                className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center font-bold border border-sand-300 shadow-sm transition"
+                title="Tutup Form"
+              >
+                <i className="fa-solid fa-xmark text-sm"></i>
+              </button>
+
+              {/* CARD CONTAINER PUTIH ELEGAN (WARNA PERSIS HALAMAN UTAMA) */}
+              <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border border-sand-200 space-y-5 sm:space-y-6 max-h-[90vh] overflow-y-auto">
           
           {/* STEP 1: PILIH LOKASI (WAJIB NOMOR 1 SEBELUM FASILITAS) */}
           <div id="step-1-lokasi" className="space-y-2.5">
@@ -985,7 +1031,10 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
             </div>
           )}
 
-        </form>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* 3 VALUE UNGGULAN SEKALA VILLA (TRUST BADGES) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 mt-4 sm:mt-6">
