@@ -59,7 +59,7 @@ export default function App() {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
-  const [gridCols, setGridCols] = useState(3); // 1 | 2 | 3 kolom katalog
+  const [gridCols, setGridCols] = useState(2); // 1 | 2 kolom katalog
 
   const [filters, setFilters] = useState({
     propertyType: 'all', // 'all' | 'villa' | 'glamping'
@@ -508,13 +508,6 @@ export default function App() {
                 >
                   <i className="fa-solid fa-table-columns"></i>
                 </button>
-                <button
-                  onClick={() => setGridCols(3)}
-                  title="3 kolom"
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${gridCols === 3 ? 'bg-brand-900 text-amber-300 shadow' : 'text-sand-600 hover:text-sand-900'}`}
-                >
-                  <i className="fa-solid fa-grip"></i>
-                </button>
               </div>
 
               {/* Cari by Nama / No. Katalog */}
@@ -599,9 +592,7 @@ export default function App() {
             </div>
           ) : (
             <div className={`grid gap-3 sm:gap-6 ${
-              gridCols === 1 ? 'grid-cols-1' :
-              gridCols === 2 ? 'grid-cols-2' :
-              'grid-cols-2 lg:grid-cols-3'
+              gridCols === 1 ? 'grid-cols-1' : 'grid-cols-2'
             }`}>
               {displayVillas.map(item => (
                 <VillaCard 
