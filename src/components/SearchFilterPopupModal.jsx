@@ -219,7 +219,7 @@ export default function SearchFilterPopupModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 pt-16 sm:pt-6 pb-20 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 pt-20 sm:pt-6 pb-24 sm:pb-6 overflow-y-auto animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -228,10 +228,10 @@ export default function SearchFilterPopupModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 z-30 w-9 h-9 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center font-bold border border-sand-300 shadow-md transition"
+          className="absolute top-3.5 right-3.5 z-40 w-10 h-10 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center font-bold border border-sand-300 shadow-md transition active:scale-95"
           title="Tutup Form"
         >
-          <i className="fa-solid fa-xmark text-sm"></i>
+          <i className="fa-solid fa-xmark text-base"></i>
         </button>
 
         {/* CARD CONTAINER FORM PERSIS LANDING GATEWAY */}

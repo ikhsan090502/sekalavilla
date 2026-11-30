@@ -112,7 +112,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
       {/* MODAL UTAMA DETAIL VILLA                                  */}
       {/* ========================================================= */}
       <div 
-        className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-200"
+        className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 pt-16 sm:pt-4 overflow-hidden animate-in fade-in duration-200"
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <div className="bg-white shadow-2xl border border-sand-200 relative w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl h-[92dvh] sm:h-[88vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
@@ -124,9 +124,9 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
           <button 
             onClick={onClose}
             aria-label="Tutup Detail"
-            className="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-slate-950/60 hover:bg-slate-950 text-white flex items-center justify-center font-bold backdrop-blur transition shadow-md"
+            className="absolute top-3 right-3 z-40 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-slate-950 text-white flex items-center justify-center font-bold backdrop-blur transition shadow-lg border border-white/20 active:scale-95"
           >
-            <i className="fa-solid fa-xmark text-base"></i>
+            <i className="fa-solid fa-xmark text-lg"></i>
           </button>
 
           {/* AREA TENGAH: SCROLLABLE BODY (Foto, Gallery, Deskripsi & Fasilitas) */}
@@ -365,24 +365,24 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
           {(() => {
             const priceInfo = getVillaPriceForDate(villa, checkInDate);
             return (
-              <div className="shrink-0 bg-white border-t border-sand-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] z-30">
-                <div className="min-w-0">
+              <div className="shrink-0 bg-white border-t border-sand-200 px-4 sm:px-6 py-3 sm:py-4 pb-6 sm:pb-4 flex items-center justify-between gap-2.5 sm:gap-3 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] z-30">
+                <div className="min-w-0 flex-1">
                   {priceInfo.isSpecificDate ? (
                     <>
                       <span className="text-[10px] uppercase font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md inline-block tracking-wider mb-0.5">
                         {priceInfo.dayBadge} ({priceInfo.dayName})
                       </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-lg sm:text-2xl font-black text-brand-900 tracking-tight truncate">
+                        <span className="text-base sm:text-2xl font-black text-brand-900 tracking-tight truncate">
                           {formatRupiah(priceInfo.displayPrice)}
                         </span>
-                        <span className="text-[11px] font-semibold text-sand-500">/ malam</span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-sand-500">/ malam</span>
                       </div>
                     </>
                   ) : (
                     <>
-                      <span className="text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block">
-                        Range Harga / Malam
+                      <span className="text-[9px] sm:text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block truncate">
+                        Mulai Dari
                       </span>
                       <div className="flex items-baseline gap-1">
                         <span className="text-base sm:text-xl font-black text-brand-900 tracking-tight truncate">
@@ -390,7 +390,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
                             ? formatRupiah(priceInfo.minPrice) 
                             : `${formatRupiah(priceInfo.minPrice)} - ${formatRupiah(priceInfo.maxPrice)}`}
                         </span>
-                        <span className="text-[11px] font-semibold text-sand-500">/ malam</span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-sand-500">/ malam</span>
                       </div>
                     </>
                   )}
@@ -398,10 +398,11 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
 
                 <button 
                   onClick={handleDirectWA}
-                  className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs sm:text-sm px-5 sm:px-7 py-3 sm:py-3.5 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition-all flex items-center gap-2 shrink-0"
+                  className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs sm:text-sm px-4 sm:px-7 py-3 sm:py-3.5 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 active:scale-95"
                 >
                   <i className="fa-brands fa-whatsapp text-lg text-emerald-200"></i>
-                  <span>Cek Tanggal {unitDisplayLabel}</span>
+                  <span className="sm:hidden">Cek Tanggal</span>
+                  <span className="hidden sm:inline">Cek Tanggal {unitDisplayLabel}</span>
                 </button>
               </div>
             );
