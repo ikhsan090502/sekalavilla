@@ -17,18 +17,16 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
   const priceInfo = getVillaPriceForDate(villa, checkInDate);
 
   // Label tampilan unit: Selalu sembunyikan nama villa asli, tampilkan tipe & nomor katalog
-  const unitLabel = `${typeLabel} #${String(villa.catalogNumber || 1).padStart(2, '0')}`;
+  const unitLabel = `Katalog ${typeLabel} No ${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   // Handler tombol Cek Tanggal via WA
   const handleCekTanggalWA = (e) => {
     e.stopPropagation();
-    const catNo = villa.catalogNumber ? `#${String(villa.catalogNumber).padStart(2, '0')} ` : '';
-    const displayName = unitLabel;
     const msgLines = [
       `Halo Admin Sekala Villa! 🖐️`,
       `Saya ingin cek ketersediaan tanggal untuk unit ini:`,
       ``,
-      `📌 *Unit:* ${catNo}${displayName}`,
+      `📌 *Unit:* ${unitLabel}`,
       `📍 *Lokasi:* ${villa.location}${villa.subLocation ? ` (${villa.subLocation})` : ''}`,
       `👥 *Kapasitas:* ${villa.capacity} Pax`,
       `💰 *Harga Mulai:* ${formatRupiah(priceInfo.minPrice)} / malam`,

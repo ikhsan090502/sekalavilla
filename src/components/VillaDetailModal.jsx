@@ -72,12 +72,11 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
   };
 
   // Label tampilan unit: Selalu sembunyikan nama villa asli, gunakan nomor katalog dan tipe
-  const unitDisplayLabel = `${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} #${String(villa.catalogNumber || 1).padStart(2, '0')}`;
+  const unitDisplayLabel = `Katalog ${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} No ${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   const handleDirectWA = () => {
-    const catNo = villa.catalogNumber ? `[Katalog #${String(villa.catalogNumber).padStart(2, '0')}] ` : '';
     const template = settings?.waTemplateVilla || 
-      `Halo Admin Sekala Villa! 🖐️\nSaya ingin cek ketersediaan tanggal untuk unit ini:\n\n📌 *Unit:* ${catNo}{villa_name}\n🏷️ *Kategori:* {category}\n📍 *Lokasi:* {location}\n👥 *Kapasitas:* {capacity} Pax\n💰 *Mulai Dari:* {price_start} / malam\n✨ *Fasilitas Utama:* {facilities}\n\nBoleh cek tanggal yang masih available? Terima kasih!`;
+      `Halo Admin Sekala Villa! 🖐️\nSaya ingin cek ketersediaan tanggal untuk unit ini:\n\n📌 *Unit:* {villa_name}\n🏷️ *Kategori:* {category}\n📍 *Lokasi:* {location}\n👥 *Kapasitas:* {capacity} Pax\n💰 *Mulai Dari:* {price_start} / malam\n✨ *Fasilitas Utama:* {facilities}\n\nBoleh cek tanggal yang masih available? Terima kasih!`;
 
     const text = template
       .replace(/{villa_name}/g, unitDisplayLabel)
