@@ -188,6 +188,74 @@ export default function SearchFilter({
             <span>Mulai Cari Villa Sesuai Kriteria</span>
             <i className="fa-solid fa-arrow-right text-xs"></i>
           </button>
+
+          {/* Tombol Konsultasi WhatsApp di luar popup */}
+          {(() => {
+            const locName = filters.location !== 'all' ? filters.location : 'Tawangmangu & Yogyakarta';
+            const subLocText = (filters.subLocations && filters.subLocations.length > 0)
+              ? filters.subLocations.join(', ')
+              : (filters.subLocation || '');
+            const detailLoc = subLocText ? `${locName} (${subLocText})` : locName;
+            
+            let hargaText = 'Semua Rentang Harga';
+            if (filters.minPrice > 0 && filters.budget && filters.budget < 5000000) {
+              hargaText = `${formatRupiah(filters.minPrice)} - ${formatRupiah(filters.budget)}`;
+            } else if (filters.minPrice > 0) {
+              hargaText = `Mulai ${formatRupiah(filters.minPrice)}`;
+            } else if (filters.budget && filters.budget < 5000000) {
+              hargaText = `Maksimal ${formatRupiah(filters.budget)}`;
+            }
+
+            let capText = 'Bebas';
+            if (filters.capacity > 0 && filters.maxCapacity > 0) {
+              capText = `${filters.capacity} - ${filters.maxCapacity} orang`;
+            } else if (filters.capacity > 0) {
+              capText = `Min. ${filters.capacity} orang`;
+            } else if (filters.maxCapacity > 0) {
+              capText = `Maks. ${filters.maxCapacity} orang`;
+            }
+
+            let bedText = 'Bebas';
+            if (filters.bedrooms > 0 && filters.maxBedrooms > 0) {
+              bedText = `${filters.bedrooms} - ${filters.maxBedrooms} kamar`;
+            } else if (filters.bedrooms > 0) {
+              bedText = `Min. ${filters.bedrooms} kamar`;
+            } else if (filters.maxBedrooms > 0) {
+              bedText = `Maks. ${filters.maxBedrooms} kamar`;
+            }
+
+            const facText = (filters.facilities && filters.facilities.length > 0)
+              ? filters.facilities.join(', ')
+              : 'Bebas';
+
+            const waPhone = filters.location === 'Yogyakarta'
+              ? (settings?.whatsappPhoneJogja || settings?.whatsappPhone || '6281381669735')
+              : (settings?.whatsappPhoneTawangmangu || settings?.whatsappPhone || '6281381669735');
+
+            const message = encodeURIComponent([
+              'Halo Admin Sekala Villa',
+              `Rekomendasi villa di ${locName}`,
+              `- harga : ${hargaText}`,
+              `- kapasitas : ${capText}`,
+              `- kamar tidur : ${bedText}`,
+              `- lokasi : ${detailLoc}`,
+              `- fasilitas : ${facText}`,
+              'Boleh minta rekomendasi alternatif atau promo terbaru?'
+            ].join('\n'));
+
+            return (
+              <a
+                href={`https://wa.me/${waPhone}?text=${message}`}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base px-6 py-4 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition flex items-center justify-center gap-2.5 active:scale-95 border border-emerald-700"
+                title="Konsultasikan pilihan atau kriteria Anda langsung ke WhatsApp CS"
+              >
+                <i className="fa-brands fa-whatsapp text-lg text-emerald-200"></i>
+                <span>Tanya / Kirim ke WA</span>
+              </a>
+            );
+          })()}
         </div>
       </div>
 

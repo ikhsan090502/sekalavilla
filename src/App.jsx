@@ -164,16 +164,25 @@ export default function App() {
     setLoadingVillas(false);
   };
 
-  // Popup memilih lokasi muncul jika melewati landing page atau belum memilih lokasi
+  // Popup memilih lokasi hanya muncul jika pengunjung pertama kali masuk melewati landing page dan lokasi belum dipilih
   useEffect(() => {
-    // Jika tidak menampilkan landing gateway dan lokasi belum ditentukan, munculkan popup pilih lokasi
-    if (!showLandingGateway && filters.location === 'all') {
+    // Jika tidak menampilkan landing gateway, lokasi masih 'all', dan user belum melakukan filter kriteria
+    const hasAnyFilter = (filters.subLocations && filters.subLocations.length > 0) ||
+                         (filters.subLocation && filters.subLocation !== '') ||
+                         (filters.capacity > 0) || (filters.bedrooms > 0) ||
+                         (filters.minPrice > 0) || (filters.budget < 5000000) ||
+                         (filters.facilities && filters.facilities.length > 0);
+
+    if (!showLandingGateway && filters.location === 'all' && !hasAnyFilter) {
       const timer = setTimeout(() => {
         setLocationModalOpen(true);
       }, 800);
       return () => clearTimeout(timer);
+    } else {
+      // Jika sudah ada filter atau lokasi sudah dipilih, jangan buka popup lokasi
+      setLocationModalOpen(false);
     }
-  }, [showLandingGateway, filters.location]);
+  }, [showLandingGateway, filters.location, filters.subLocations, filters.subLocation, filters.capacity, filters.bedrooms, filters.minPrice, filters.budget, filters.facilities]);
 
   const handleResetFilters = () => {
     setFilters({
