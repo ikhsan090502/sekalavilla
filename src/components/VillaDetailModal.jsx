@@ -236,11 +236,11 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
             <div className="p-4 sm:p-6 space-y-5">
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="bg-amber-400 text-brand-950 font-black text-xs sm:text-sm px-2.5 py-1 rounded-xl border border-amber-500 shadow-2xs shrink-0">
+                  <div className="flex items-start gap-2">
+                    <span className="bg-amber-400 text-brand-950 text-xs font-black px-2 py-0.5 rounded-lg border border-amber-500 shadow-2xs shrink-0 mt-0.5">
                       #{String(villa.catalogNumber || 1).padStart(2, '0')}
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-brand-900 leading-snug">
+                    <h3 className="font-serif font-bold text-brand-900 leading-snug text-xl sm:text-2xl">
                       {unitDisplayLabel}
                     </h3>
                   </div>
