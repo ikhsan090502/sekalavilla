@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatRupiah, formatCatalogNumber, getVillaPriceForDate } from '../data/initialData';
 
-export default function VillaCard({ villa, onClick, checkInDate, isLarge = false }) {
+export default function VillaCard({ villa, onClick, checkInDate, isLarge = false, settings }) {
   const [showPriceList, setShowPriceList] = React.useState(false);
 
   const categoryBadge = villa.category || 'Standard';
@@ -16,6 +16,37 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
   const catNum = villa.catalogNumber ? formatCatalogNumber(villa.catalogNumber) : null;
   const priceInfo = getVillaPriceForDate(villa, checkInDate);
 
+  // Label tampilan unit (sembunyikan nama asli jika hideName aktif)
+  const unitLabel = villa.hideName
+    ? `${typeLabel} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
+    : villa.name;
+
+  // Handler tombol Cek Tanggal via WA
+  const handleCekTanggalWA = (e) => {
+    e.stopPropagation();
+    const catNo = villa.catalogNumber ? `#${String(villa.catalogNumber).padStart(2, '0')} ` : '';
+    const displayName = unitLabel;
+    const msgLines = [
+      `Halo Admin Sekala Villa! 🖐️`,
+      `Saya ingin cek ketersediaan tanggal untuk unit ini:`,
+      ``,
+      `📌 *Unit:* ${catNo}${displayName}`,
+      `📍 *Lokasi:* ${villa.location}${villa.subLocation ? ` (${villa.subLocation})` : ''}`,
+      `👥 *Kapasitas:* ${villa.capacity} Pax`,
+      `💰 *Harga Mulai:* ${formatRupiah(priceInfo.minPrice)} / malam`,
+      ``,
+      `Boleh cek tanggal yang masih available? Terima kasih! 🙏`
+    ];
+    const loc = (villa.location || '').toLowerCase();
+    let phone = villa.whatsapp || '';
+    if (!phone) {
+      if (loc.includes('tawangmangu')) phone = '6281381669735';
+      else if (loc.includes('yogya') || loc.includes('jogja')) phone = '6281381669735';
+      else phone = '6281381669735';
+    }
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msgLines.join('\n'))}`, '_blank');
+  };
+
   return (
     <div 
       onClick={onClick}
@@ -28,7 +59,7 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
       }`}>
         <img 
           src={villa.image || (villa.images && villa.images[0])} 
-          alt={villa.name} 
+          alt={unitLabel} 
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
         />
         
@@ -74,8 +105,7 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
             <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition flex-1 ${
               isLarge ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
             }`}>
-              {villa.hideName ? `${typeLabel} ${catNum || ''}` : villa.name}
-            </h3>
+              {unitLabel}</h3>
           </div>
 
           <div className="flex items-center gap-3.5 text-xs sm:text-sm text-sand-800 font-semibold my-2.5">
@@ -230,9 +260,22 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
               )}
             </div>
 
-            <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500 shrink-0">
-              <i className="fa-solid fa-eye text-xs"></i> Detail
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Tombol Cek Tanggal via WA */}
+              <button
+                type="button"
+                onClick={handleCekTanggalWA}
+                className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold px-2.5 py-2.5 rounded-xl transition flex items-center gap-1 shadow-sm border border-emerald-800 shrink-0"
+                title={`Cek Tanggal ${unitLabel}`}
+              >
+                <i className="fa-brands fa-whatsapp text-sm text-emerald-200"></i>
+                <span className="hidden sm:inline">Cek Tanggal</span>
+              </button>
+              {/* Tombol Detail */}
+              <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500 shrink-0">
+                <i className="fa-solid fa-eye text-xs"></i> Detail
+              </span>
+            </div>
           </div>
         </div>
       </div>

@@ -71,17 +71,19 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
     setZoomOpen(true);
   };
 
+  // Label tampilan unit (sembunyikan nama asli jika hideName aktif)
+  const unitDisplayLabel = villa.hideName
+    ? `${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
+    : villa.name;
+
   const handleDirectWA = () => {
-    const displayName = villa.hideName 
-      ? `${villa.propertyType === 'glamping' ? 'Glamping' : 'Villa'} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
-      : villa.name;
     const catNo = villa.catalogNumber ? `[Katalog #${String(villa.catalogNumber).padStart(2, '0')}] ` : '';
     const template = settings?.waTemplateVilla || 
-      `Halo Admin Sekala Villa! 🖐️\nSaya tertarik mau booking unit villa ini:\n\n📌 *Villa:* ${catNo}{villa_name}\n🏷️ *Kategori:* {category}\n📍 *Lokasi:* {location}\n👥 *Kapasitas:* {capacity} Pax\n💰 *Mulai Dari:* {price_start} / malam\n✨ *Fasilitas Utama:* {facilities}\n\nApakah unit ini ready untuk tanggal rencana saya kak? Mohon infonya, terima kasih!`;
+      `Halo Admin Sekala Villa! 🖐️\nSaya ingin cek ketersediaan tanggal untuk unit ini:\n\n📌 *Unit:* ${catNo}{villa_name}\n🏷️ *Kategori:* {category}\n📍 *Lokasi:* {location}\n👥 *Kapasitas:* {capacity} Pax\n💰 *Mulai Dari:* {price_start} / malam\n✨ *Fasilitas Utama:* {facilities}\n\nBoleh cek tanggal yang masih available? Terima kasih!`;
 
     const text = template
-      .replace(/{villa_name}/g, displayName)
-      .replace(/{property_type}/g, villa.propertyType === 'glamping' ? 'Glamping' : 'Villa')
+      .replace(/{villa_name}/g, unitDisplayLabel)
+      .replace(/{property_type}/g, villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa'))
       .replace(/{category}/g, villa.category || 'Standard')
       .replace(/{location}/g, villa.location)
       .replace(/{capacity}/g, villa.capacity)
@@ -404,7 +406,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
                   className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs sm:text-sm px-5 sm:px-7 py-3 sm:py-3.5 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition-all flex items-center gap-2 shrink-0"
                 >
                   <i className="fa-brands fa-whatsapp text-lg text-emerald-200"></i>
-                  <span>Pesan via WA</span>
+                  <span>Cek Tanggal {unitDisplayLabel}</span>
                 </button>
               </div>
             );
@@ -428,7 +430,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
           >
             <div>
               <h4 className="font-serif font-bold text-sm sm:text-base text-amber-200 truncate max-w-xs sm:max-w-md">
-                {villa.name}
+                {unitDisplayLabel}
               </h4>
               <span className="text-xs text-sand-300">
                 Foto {current + 1} dari {images.length}

@@ -58,11 +58,25 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
   const [showFacilityReminder, setShowFacilityReminder] = useState(false);
 
   // Floating Draggable Balloon State (Balon Melayang Live Count)
-  const [balloonPos, setBalloonPos] = useState({ x: 20, y: 120 });
+  // Posisi default: pojok kanan bawah (akan dihitung setelah mount)
+  const [balloonPos, setBalloonPos] = useState({ x: -1, y: -1 }); // -1 = belum dihitung
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef({ startX: 0, startY: 0, initialX: 20, initialY: 120 });
+  const dragStartRef = useRef({ startX: 0, startY: 0, initialX: 0, initialY: 0 });
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [balloonDismissed, setBalloonDismissed] = useState(false);
+
+  // Hitung posisi awal balon setelah mount (pojok kanan bawah, di atas nav mobile)
+  useEffect(() => {
+    const initBalloon = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setBalloonPos({ x: w - 170, y: h - 110 });
+      dragStartRef.current = { startX: 0, startY: 0, initialX: w - 170, initialY: h - 110 };
+    };
+    initBalloon();
+    window.addEventListener('resize', initBalloon);
+    return () => window.removeEventListener('resize', initBalloon);
+  }, []);
 
   // Deteksi virtual keyboard mobile / focus input agar balon tidak menutupi keyboard
   useEffect(() => {
@@ -1518,14 +1532,14 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
       {/* ========================================================= */}
       {/* BALON MELAYANG (FLOATING DRAGGABLE LIVE COUNT BALLOON)   */}
       {/* ========================================================= */}
-      {!balloonDismissed && (
+      {!balloonDismissed && !isKeyboardOpen && balloonPos.x >= 0 && (
         <div
           style={{
             position: 'fixed',
             left: `${balloonPos.x}px`,
-            top: isKeyboardOpen ? '15px' : `${balloonPos.y}px`,
+            top: `${balloonPos.y}px`,
             zIndex: 9999,
-            transition: isDragging ? 'none' : 'top 0.25s ease-out',
+            transition: isDragging ? 'none' : 'left 0.2s ease-out, top 0.2s ease-out',
             touchAction: 'none'
           }}
           className="select-none animate-in fade-in zoom-in-95 duration-200"
@@ -1585,9 +1599,6 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
               <i className="fa-solid fa-xmark"></i>
             </button>
           </div>
-
-          {/* Ekor Balon Kecil Halus */}
-          <div className="w-3 h-3 bg-brand-900 rotate-45 border-r border-b border-amber-400/60 mx-auto -mt-1.5 pointer-events-none shadow-xs"></div>
         </div>
       )}
 
