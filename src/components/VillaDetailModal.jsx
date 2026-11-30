@@ -72,12 +72,15 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
   };
 
   const handleDirectWA = () => {
+    const displayName = villa.hideName 
+      ? `${villa.propertyType === 'glamping' ? 'Glamping' : 'Villa'} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
+      : villa.name;
     const catNo = villa.catalogNumber ? `[Katalog #${String(villa.catalogNumber).padStart(2, '0')}] ` : '';
     const template = settings?.waTemplateVilla || 
       `Halo Admin Sekala Villa! 🖐️\nSaya tertarik mau booking unit villa ini:\n\n📌 *Villa:* ${catNo}{villa_name}\n🏷️ *Kategori:* {category}\n📍 *Lokasi:* {location}\n👥 *Kapasitas:* {capacity} Pax\n💰 *Mulai Dari:* {price_start} / malam\n✨ *Fasilitas Utama:* {facilities}\n\nApakah unit ini ready untuk tanggal rencana saya kak? Mohon infonya, terima kasih!`;
 
     const text = template
-      .replace(/{villa_name}/g, villa.name)
+      .replace(/{villa_name}/g, displayName)
       .replace(/{property_type}/g, villa.propertyType === 'glamping' ? 'Glamping' : 'Villa')
       .replace(/{category}/g, villa.category || 'Standard')
       .replace(/{location}/g, villa.location)
@@ -239,7 +242,9 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
                       #{String(villa.catalogNumber || 1).padStart(2, '0')}
                     </span>
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-brand-900 leading-snug">
-                      {villa.name}
+                      {villa.hideName 
+                        ? `${villa.propertyType === 'glamping' ? 'Glamping' : 'Villa'} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
+                        : villa.name}
                     </h3>
                   </div>
                   <span className="flex items-center gap-1 text-xs font-bold text-amber-800 shrink-0 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl">
