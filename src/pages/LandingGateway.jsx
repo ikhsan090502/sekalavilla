@@ -697,7 +697,7 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
                       </span>
                       <div>
                         <strong className="text-xs sm:text-sm block leading-tight">
-                          {subLocations.length > 0 ? `Pilihan Area (${subLocations.length} dipilih)` : 'Pilih Area Wisata (Bisa >1)'}
+                          Pilih Area Wisata
                         </strong>
                         <span className="text-[11px] block text-amber-900 font-semibold">
                           {subLocations.length > 0 ? subLocations.join(', ') : 'Sekipan, Pancot, Blumbang, Kemuning...'}
@@ -705,7 +705,7 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-brand-950 text-xs font-bold bg-white/70 px-2 py-1 rounded-lg border border-amber-300">
-                      <span>{subLocations.length > 0 ? 'Edit' : 'Pilih'}</span>
+                      <span>{subLocations.length > 0 ? `${subLocations.length} Dipilih` : 'Pilih'}</span>
                       <i className="fa-solid fa-chevron-right text-[10px]"></i>
                     </div>
                   </button>
@@ -790,7 +790,7 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
                       </span>
                       <div>
                         <strong className="text-xs sm:text-sm block leading-tight">
-                          {subLocations.length > 0 ? `Pilihan Area (${subLocations.length} dipilih)` : 'Pilih Area Wisata (Bisa >1)'}
+                          Pilih Area Wisata
                         </strong>
                         <span className="text-[11px] block text-amber-900 font-semibold">
                           {subLocations.length > 0 ? subLocations.join(', ') : 'Kaliurang, Sleman, Malioboro...'}
@@ -798,7 +798,7 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-brand-950 text-xs font-bold bg-white/70 px-2 py-1 rounded-lg border border-amber-300">
-                      <span>{subLocations.length > 0 ? 'Edit' : 'Pilih'}</span>
+                      <span>{subLocations.length > 0 ? `${subLocations.length} Dipilih` : 'Pilih'}</span>
                       <i className="fa-solid fa-chevron-right text-[10px]"></i>
                     </div>
                   </button>
@@ -849,9 +849,8 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
             <label className="text-xs sm:text-sm font-black uppercase tracking-wider text-sand-900 block">
               <i className="fa-solid fa-house-chimney text-brand-700 mr-1.5"></i> 2. Konsep Akomodasi
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'all', label: 'Semua Tipe', icon: 'fa-layer-group' },
                 { id: 'villa', label: 'Villa Privat', icon: 'fa-house-chimney-window' },
                 { id: 'glamping', label: 'Glamping', icon: 'fa-campground' }
               ].map(t => {
