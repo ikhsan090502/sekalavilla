@@ -222,7 +222,7 @@ export default function SearchFilterPopupModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 pt-16 sm:pt-6 pb-20 overflow-y-auto animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -231,14 +231,14 @@ export default function SearchFilterPopupModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center font-bold border border-sand-300 shadow-sm transition"
+          className="absolute top-3.5 right-3.5 z-30 w-9 h-9 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center font-bold border border-sand-300 shadow-md transition"
           title="Tutup Form"
         >
           <i className="fa-solid fa-xmark text-sm"></i>
         </button>
 
         {/* CARD CONTAINER FORM PERSIS LANDING GATEWAY */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border border-sand-200 space-y-5 sm:space-y-6 max-h-[90vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border border-sand-200 space-y-5 sm:space-y-6 max-h-[85vh] sm:max-h-[88vh] overflow-y-auto">
           
           {/* HEADER FORM */}
           <div className="flex items-center gap-2.5 pb-3 border-b border-sand-100">
@@ -755,7 +755,7 @@ export default function SearchFilterPopupModal({
       {/* POPUP MODAL PILIH AREA WISATA */}
       {showLocationModal && (
         <div 
-          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setShowLocationModal(false)}
         >
           <div 
@@ -848,7 +848,7 @@ export default function SearchFilterPopupModal({
       {/* POPUP MODAL SEMUA FASILITAS */}
       {showFacilityModal && (
         <div 
-          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setShowFacilityModal(false)}
         >
           <div 
