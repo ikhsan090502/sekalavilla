@@ -268,9 +268,23 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     setBannerModalOpen(true);
   };
 
-  const handleBannerFileUpload = (e) => {
+  const handleBannerFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      alert(`File "${file.name}" melebihi 3 MB.`);
+      return;
+    }
+    try {
+      const res = await villaApi.uploadPhoto(file);
+      if (res && res.url) {
+        setBannerForm(prev => ({ ...prev, imageUrl: res.url }));
+        triggerToast('Foto banner berhasil diunggah! ✅');
+        return;
+      }
+    } catch (err) {
+      console.warn('Upload API banner gagal, gunakan DataURL lokal:', err);
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       setBannerForm(prev => ({ ...prev, imageUrl: event.target.result }));
@@ -399,7 +413,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     });
   };
 
-  const handleSaveVilla = (e) => {
+  const handleSaveVilla = async (e) => {
     e.preventDefault();
     const imgs = villaForm.imagesText.trim().split('\n').map(s => s.trim()).filter(Boolean);
     const mainImg = imgs[0] || 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80';
@@ -441,11 +455,11 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
     setVillas(updated);
     storage.saveVillas(updated);
-    // Simpan ke MySQL via API
-    villaApi.saveVilla(itemData, !editingVilla);
-    onDataChanged();
+    // Simpan ke MySQL via API & reload data
+    await villaApi.saveVilla(itemData, !editingVilla);
+    if (onDataChanged) await onDataChanged();
     setVillaModalOpen(false);
-    triggerToast('Data unit berhasil disimpan! ✅');
+    triggerToast('Data unit berhasil disimpan & disinkronkan ke server! ✅');
   };
 
   const confirmDeleteVilla = (v) => {
@@ -2034,21 +2048,19 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                             continue;
                           }
                           try {
-                            const formData = new FormData();
-                            formData.append('file', file);
-                            const res = await fetch('/api/index.php?route=upload', { method: 'POST', body: formData });
-                            if (res.ok) {
-                              const json = await res.json();
-                              if (json.url) {
-                                setVillaForm(prev => ({
-                                  ...prev,
-                                  imagesText: prev.imagesText ? `${prev.imagesText.trim()}\n${json.url}` : json.url
-                                }));
-                                continue;
-                              }
+                            const res = await villaApi.uploadPhoto(file);
+                            if (res && res.url) {
+                              setVillaForm(prev => ({
+                                ...prev,
+                                imagesText: prev.imagesText ? `${prev.imagesText.trim()}\n${res.url}` : res.url
+                              }));
+                              triggerToast(`Foto "${file.name}" berhasil diunggah! ✅`);
+                              continue;
                             }
-                          } catch {}
-                          // Fallback DataURL lokal jika API upload belum aktif
+                          } catch (err) {
+                            console.warn('Upload API gagal, gunakan fallback:', err);
+                          }
+                          // Fallback DataURL lokal jika API upload offline
                           const reader = new FileReader();
                           reader.onload = () => {
                             if (reader.result) {

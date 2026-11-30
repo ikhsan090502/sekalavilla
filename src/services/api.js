@@ -318,4 +318,19 @@ export const villaApi = {
     }
     return storage.getArticles ? storage.getArticles() : [];
   },
+
+  async uploadPhoto(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const url = buildApiUrl('upload');
+    const res = await fetch(url, {
+      method: 'POST',
+      body: formData
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Gagal upload' }));
+      throw new Error(err.error || 'Gagal upload');
+    }
+    return await res.json();
+  },
 };
