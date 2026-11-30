@@ -18,6 +18,26 @@ const DEFAULT_HEADERS = {
 /**
  * Normalisasi data villa dari API agar sesuai dengan komponen React
  */
+function buildApiUrl(endpoint, params = {}) {
+  // Jika endpoint diawali slash, hilangkan
+  const ep = endpoint.replace(/^\//, '');
+  const query = new URLSearchParams(params);
+
+  // Jika API_BASE_URL mengandung /api, kita dukung route query (?route=xxx) sebagai format fleksibel Hostinger/cPanel
+  const hasRouteSupport = API_BASE_URL.includes('/api');
+  if (hasRouteSupport) {
+    const [pathPart, directQuery] = ep.split('?');
+    if (directQuery) {
+      const sp = new URLSearchParams(directQuery);
+      for (const [k, v] of sp.entries()) query.append(k, v);
+    }
+    query.set('route', pathPart);
+    return `${API_BASE_URL}/index.php?${query.toString()}`;
+  }
+
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return `${API_BASE_URL}/${ep}${qs}`;
+}
 function normalizeVilla(item) {
   if (!item) return null;
   return {
@@ -28,15 +48,21 @@ function normalizeVilla(item) {
     propertyType: (item.propertyType || item.property_type || item.type || item.tipe || 'villa').toLowerCase(),
     category: item.category || item.kategori || 'Standard',
     location: item.location || item.lokasi || 'Tawangmangu',
+    subLocation: item.subLocation || item.sub_location || '',
     capacity: parseInt(item.capacity || item.kapasitas || 4),
     bedrooms: parseInt(item.bedrooms || item.kamar || 1),
     price: parseInt(item.price || item.harga || item.price_start || 500000),
+    priceFriday: item.priceFriday ? parseInt(item.priceFriday) : null,
+    priceWeekend: item.priceWeekend ? parseInt(item.priceWeekend) : null,
+    priceSunday: item.priceSunday ? parseInt(item.priceSunday) : null,
     rating: parseFloat(item.rating || 4.8),
     badge: item.badge || item.label || '',
+    whatsapp: item.whatsapp || '',
     image: item.image || item.foto_utama || (item.images && item.images[0]) || 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800',
     images: Array.isArray(item.images) ? item.images : (item.image ? [item.image] : []),
     features: Array.isArray(item.features || item.fasilitas) ? (item.features || item.fasilitas) : [],
-    desc: item.desc || item.deskripsi || ''
+    featuredFeature: item.featuredFeature || item.featured_feature || '',
+    desc: item.desc || item.description || item.deskripsi || ''
   };
 }
 
@@ -77,14 +103,18 @@ export const villaApi = {
           query.append('facility', filters.facility);
         }
 
-        const url = `${API_BASE_URL}/villas${query.toString() ? `?${query.toString()}` : ''}`;
+        const url = buildApiUrl('villas', Object.fromEntries(query.entries()));
         const res = await fetch(url, { headers: DEFAULT_HEADERS });
         
         if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         
         const json = await res.json();
         const rawList = Array.isArray(json) ? json : (json.data || []);
-        return rawList.map(normalizeVilla);
+        if (rawList.length > 0) {
+          return rawList.map(normalizeVilla);
+        }
+        // Jika dari API database masih 0 unit, gunakan fallback data lokal agar katalog langsung tampil lengkap
+        console.info('ℹ️ Data API kosong, menggunakan data lokal');
       } catch (err) {
         console.warn('⚠️ Gagal terhubung ke REST API VPS, menggunakan fallback lokal:', err.message);
       }
@@ -134,7 +164,8 @@ export const villaApi = {
   async getBanners() {
     if (this.isConfigured()) {
       try {
-        const res = await fetch(`${API_BASE_URL}/banners`, { headers: DEFAULT_HEADERS });
+        const url = buildApiUrl('banners');
+        const res = await fetch(url, { headers: DEFAULT_HEADERS });
         if (res.ok) {
           const json = await res.json();
           return Array.isArray(json) ? json : (json.data || []);
@@ -149,7 +180,8 @@ export const villaApi = {
   async getSettings() {
     if (this.isConfigured()) {
       try {
-        const res = await fetch(`${API_BASE_URL}/settings`, { headers: DEFAULT_HEADERS });
+        const url = buildApiUrl('settings');
+        const res = await fetch(url, { headers: DEFAULT_HEADERS });
         if (res.ok) {
           const json = await res.json();
           return json.data || json;
@@ -176,12 +208,9 @@ export const villaApi = {
     // Kirim ke API jika tersedia
     if (this.isConfigured()) {
       try {
-        const method = isNew ? 'POST' : 'PUT';
-        const url = isNew
-          ? `${API_BASE_URL}/villas`
-          : `${API_BASE_URL}/villas?id=${villaData.id}`;
+        const url = buildApiUrl('villas');
         const res = await fetch(url, {
-          method,
+          method: 'POST',
           headers: DEFAULT_HEADERS,
           body: JSON.stringify(villaData),
         });
@@ -200,7 +229,8 @@ export const villaApi = {
 
     if (this.isConfigured()) {
       try {
-        await fetch(`${API_BASE_URL}/villas?id=${id}`, {
+        const url = buildApiUrl(`villas?id=${encodeURIComponent(id)}`);
+        await fetch(url, {
           method: 'DELETE',
           headers: DEFAULT_HEADERS,
         });
@@ -218,7 +248,8 @@ export const villaApi = {
     // Kirim ke API
     if (this.isConfigured()) {
       try {
-        const res = await fetch(`${API_BASE_URL}/settings`, {
+        const url = buildApiUrl('settings');
+        const res = await fetch(url, {
           method: 'POST',
           headers: DEFAULT_HEADERS,
           body: JSON.stringify(settingsObj),
@@ -240,12 +271,9 @@ export const villaApi = {
 
     if (this.isConfigured()) {
       try {
-        const method = isNew ? 'POST' : 'PUT';
-        const url = isNew
-          ? `${API_BASE_URL}/articles`
-          : `${API_BASE_URL}/articles?id=${article.id}`;
+        const url = buildApiUrl('articles');
         await fetch(url, {
-          method,
+          method: 'POST',
           headers: DEFAULT_HEADERS,
           body: JSON.stringify(article),
         });
@@ -263,7 +291,8 @@ export const villaApi = {
 
     if (this.isConfigured()) {
       try {
-        await fetch(`${API_BASE_URL}/articles?id=${id}`, {
+        const url = buildApiUrl(`articles?id=${encodeURIComponent(id)}`);
+        await fetch(url, {
           method: 'DELETE',
           headers: DEFAULT_HEADERS,
         });
@@ -277,7 +306,8 @@ export const villaApi = {
   async getArticles() {
     if (this.isConfigured()) {
       try {
-        const res = await fetch(`${API_BASE_URL}/articles`, { headers: DEFAULT_HEADERS });
+        const url = buildApiUrl('articles');
+        const res = await fetch(url, { headers: DEFAULT_HEADERS });
         if (res.ok) {
           const json = await res.json();
           return Array.isArray(json) ? json : (json.data || []);
