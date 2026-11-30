@@ -1,0 +1,21 @@
+# Izinkan akses ke file PHP langsung
+Options -Indexes
+
+# Routing tanpa ekstensi .php: /api/villas → villas.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /api/
+
+    # Kalau file sudah ada langsung serve (misal check.php)
+    RewriteCond %{REQUEST_FILENAME} !-f
+
+    # Route tanpa .php → tambahkan .php
+    RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
+</IfModule>
+
+# CORS header tambahan untuk PHP
+<IfModule mod_headers.c>
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization"
+</IfModule>

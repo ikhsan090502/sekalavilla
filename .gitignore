@@ -3,3 +3,9 @@
 node_modules/
 dist/
 .vite/
+
+# File credentials PHP — jangan masuk git!
+api/config.php
+# File setup sementara
+api/setup.php
+api/seed.php
