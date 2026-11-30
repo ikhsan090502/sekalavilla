@@ -166,16 +166,10 @@ export default function SearchFilter({
           </div>
         )}
 
-        {/* Konten & Tombol Utama */}
-        <div className="w-14 h-14 rounded-2xl bg-brand-900 text-amber-300 flex items-center justify-center text-2xl mx-auto shadow-md">
-          <i className="fa-solid fa-magnifying-glass-location"></i>
-        </div>
-        <div className="space-y-1.5 max-w-md mx-auto">
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-brand-900">
-            Temukan Villa & Glamping Impian Anda
-          </h2>
-          <p className="text-xs sm:text-sm text-sand-600 leading-relaxed">
-            Pilih destinasi, jumlah tamu, kamar, dan fasilitas yang diinginkan dalam hitungan detik.
+        {/* Teks Penjelas Baru & Tombol Aksi */}
+        <div className="max-w-xl mx-auto text-center py-1">
+          <p className="text-sm sm:text-base font-bold text-sand-800 leading-snug">
+            Masih bingung dengan hasil filter Anda? Langsung kirimkan saja ke Admin untuk dibantu!
           </p>
         </div>
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
