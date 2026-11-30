@@ -107,6 +107,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [editingVilla, setEditingVilla] = useState(null);
   const [villaForm, setVillaForm] = useState({
     name: '',
+    hideName: false,
     catalogNumber: 1,
     propertyType: 'villa', // villa | glamping | homestay
     category: 'Standard',  // Budget | Standard | Premium
@@ -114,6 +115,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     capacity: 8,
     bedrooms: 3,
     price: 1500000,
+    priceFriday: '',
+    priceWeekend: '',
+    priceSunday: '',
     rating: 4.8,
     badge: '',
     whatsapp: '', // Nomor WA khusus unit jika ada
@@ -326,6 +330,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     setEditingVilla(v);
     setVillaForm({
       name: v.name,
+      hideName: Boolean(v.hideName),
       catalogNumber: v.catalogNumber || 1,
       propertyType: v.propertyType || 'villa',
       category: v.category || 'Standard',
@@ -333,6 +338,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       capacity: v.capacity,
       bedrooms: v.bedrooms,
       price: v.price,
+      priceFriday: v.priceFriday || '',
+      priceWeekend: v.priceWeekend || '',
+      priceSunday: v.priceSunday || '',
       rating: v.rating,
       badge: v.badge || '',
       whatsapp: v.whatsapp || '',
@@ -364,6 +372,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     const itemData = {
       id: editingVilla ? editingVilla.id : ('sekala-' + Date.now()),
       name: villaForm.name.trim(),
+      hideName: Boolean(villaForm.hideName),
       catalogNumber: resolvedCat,
       propertyType: villaForm.propertyType,
       category: villaForm.category,
@@ -371,6 +380,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       capacity: parseInt(villaForm.capacity) || 2,
       bedrooms: parseInt(villaForm.bedrooms) || 1,
       price: parseInt(villaForm.price) || 500000,
+      priceFriday: villaForm.priceFriday ? parseInt(villaForm.priceFriday) : null,
+      priceWeekend: villaForm.priceWeekend ? parseInt(villaForm.priceWeekend) : null,
+      priceSunday: villaForm.priceSunday ? parseInt(villaForm.priceSunday) : null,
       rating: parseFloat(villaForm.rating) || 4.8,
       badge: villaForm.badge.trim(),
       whatsapp: villaForm.whatsapp ? villaForm.whatsapp.trim() : '',
@@ -874,7 +886,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                 return (
                   <div key={v.id} className={`bg-white rounded-3xl border overflow-hidden shadow-sm flex flex-col justify-between transition ${editable ? 'border-sand-200' : 'border-sand-100 opacity-75'}`}>
                     <div>
-                      <div className="relative aspect-square bg-sand-200 overflow-hidden">
+                      <div className="relative aspect-[4/3] bg-sand-200 overflow-hidden">
                         <img src={v.image || (v.images && v.images[0])} alt={v.name} className="w-full h-full object-cover" />
                         
                         <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
@@ -1747,7 +1759,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Harga / Malam *</label>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Harga Weekday / Malam *</label>
                   <input
                     type="number"
                     required
@@ -1759,6 +1771,60 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                   />
                 </div>
               </div>
+
+              {/* Harga Jumat, Weekend, Minggu + Toggle Sembunyikan Nama */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-sand-50 p-3.5 rounded-2xl border border-sand-200">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Jumat (Opsional)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50000"
+                    placeholder="Contoh: 1750000"
+                    value={villaForm.priceFriday || ''}
+                    onChange={e => setVillaForm({ ...villaForm, priceFriday: e.target.value })}
+                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Weekend / Sabtu</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50000"
+                    placeholder="Contoh: 2200000"
+                    value={villaForm.priceWeekend || ''}
+                    onChange={e => setVillaForm({ ...villaForm, priceWeekend: e.target.value })}
+                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Minggu (Opsional)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50000"
+                    placeholder="Contoh: 1800000"
+                    value={villaForm.priceSunday || ''}
+                    onChange={e => setVillaForm({ ...villaForm, priceSunday: e.target.value })}
+                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  />
+                </div>
+              </div>
+
+              {/* Toggle On/Off Sembunyikan Nama Villa */}
+              <label className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50 border border-amber-300 cursor-pointer">
+                <div>
+                  <span className="text-xs font-black text-brand-900 block">Sembunyikan Nama Villa di Katalog</span>
+                  <span className="text-[11px] text-sand-700">Jika aktif, nama unit tidak tampil di kartu, tetapi tetap bisa dicari lewat kolom pencarian & seluruh harga (Weekday/Jumat/Weekend/Minggu) ditampilkan.</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(villaForm.hideName)}
+                  onChange={e => setVillaForm({ ...villaForm, hideName: e.target.checked })}
+                  className="w-5 h-5 rounded text-brand-900 ml-3 shrink-0"
+                />
+              </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1809,13 +1875,62 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">URL Galeri Foto (1 Baris = 1 URL, Rasio 1:1) *</label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-bold uppercase text-sand-800">Galeri Foto (1 Baris = 1 URL, Rasio 4:3) *</label>
+                  <label className="cursor-pointer bg-brand-900 hover:bg-brand-800 text-amber-300 text-[11px] font-bold px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1.5 shadow-xs">
+                    <i className="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Upload File Foto</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      className="hidden"
+                      onChange={async (e) => {
+                        const files = Array.from(e.target.files || []);
+                        if (!files.length) return;
+                        for (const file of files) {
+                          if (file.size > 3 * 1024 * 1024) {
+                            alert(`File "${file.name}" melebihi 3 MB.`);
+                            continue;
+                          }
+                          try {
+                            const formData = new FormData();
+                            formData.append('file', file);
+                            const res = await fetch('/api/index.php?route=upload', { method: 'POST', body: formData });
+                            if (res.ok) {
+                              const json = await res.json();
+                              if (json.url) {
+                                setVillaForm(prev => ({
+                                  ...prev,
+                                  imagesText: prev.imagesText ? `${prev.imagesText.trim()}\n${json.url}` : json.url
+                                }));
+                                continue;
+                              }
+                            }
+                          } catch {}
+                          // Fallback DataURL lokal jika API upload belum aktif
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (reader.result) {
+                              setVillaForm(prev => ({
+                                ...prev,
+                                imagesText: prev.imagesText ? `${prev.imagesText.trim()}\n${reader.result}` : reader.result
+                              }));
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
                 <textarea
                   rows="3"
                   required
                   value={villaForm.imagesText}
                   onChange={e => setVillaForm({ ...villaForm, imagesText: e.target.value })}
-                  placeholder="https://images.unsplash.com/...&#10;https://images.unsplash.com/..."
+                  placeholder="https://images.unsplash.com/...&#10;atau klik tombol Upload File Foto di atas"
                   className="w-full bg-sand-50 border border-sand-200 rounded-xl p-3 text-xs font-mono"
                 />
               </div>

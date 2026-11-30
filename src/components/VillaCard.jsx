@@ -55,7 +55,7 @@ export default function VillaCard({ villa, onClick }) {
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
           <h3 className="font-serif text-lg sm:text-xl font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition">
-            {villa.name}
+            {villa.hideName ? `${typeLabel} ${catNum || ''}` : villa.name}
           </h3>
           <div className="flex items-center gap-3.5 text-xs sm:text-sm text-sand-800 font-semibold my-2.5">
             <span><i className="fa-solid fa-users text-brand-700 me-1"></i> Max {villa.capacity} Pax</span>
@@ -75,16 +75,49 @@ export default function VillaCard({ villa, onClick }) {
           </div>
         </div>
 
-        <div className="pt-3.5 border-t border-sand-100 flex items-center justify-between">
-          <div>
-            <span className="text-xs uppercase font-bold text-sand-600 block">Mulai Dari</span>
-            <span className="text-lg font-black text-brand-900">
-              {formatRupiah(villa.price)}<span className="text-xs font-medium text-sand-600">/malam</span>
+        <div className="pt-3.5 border-t border-sand-100 space-y-2.5">
+          {villa.hideName ? (
+            <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-sand-50 p-2.5 rounded-xl border border-sand-200">
+              <div>
+                <span className="text-sand-500 font-bold block">Weekday</span>
+                <strong className="text-brand-900 font-black">{formatRupiah(villa.price)}</strong>
+              </div>
+              {villa.priceFriday ? (
+                <div>
+                  <span className="text-sand-500 font-bold block">Jumat</span>
+                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceFriday)}</strong>
+                </div>
+              ) : null}
+              {villa.priceWeekend ? (
+                <div>
+                  <span className="text-sand-500 font-bold block">Weekend</span>
+                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceWeekend)}</strong>
+                </div>
+              ) : null}
+              {villa.priceSunday ? (
+                <div>
+                  <span className="text-sand-500 font-bold block">Minggu</span>
+                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceSunday)}</strong>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="flex items-center justify-between">
+            {!villa.hideName ? (
+              <div>
+                <span className="text-xs uppercase font-bold text-sand-600 block">Mulai Dari</span>
+                <span className="text-lg font-black text-brand-900">
+                  {formatRupiah(villa.price)}<span className="text-xs font-medium text-sand-600">/malam</span>
+                </span>
+              </div>
+            ) : (
+              <span className="text-[11px] font-bold text-sand-600">Harga / malam</span>
+            )}
+            <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500">
+              <i className="fa-solid fa-eye text-xs"></i> Detail Unit
             </span>
           </div>
-          <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500">
-            <i className="fa-solid fa-eye text-xs"></i> Detail Unit
-          </span>
         </div>
       </div>
     </div>
