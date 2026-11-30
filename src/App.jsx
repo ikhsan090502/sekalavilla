@@ -665,8 +665,8 @@ export default function App() {
       {/* Mobile Nav */}
       <MobileBottomNav settings={settings} onOpenGateway={handleOpenLandingGateway} />
 
-      {/* Floating Action Button di Pojok Kanan Bawah: Scroll Naik ke Filter dengan tulisan 'Sesuaikan Pilihan Villa Anda' */}
-      <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40 animate-in fade-in">
+      {/* Floating Action Button di Pojok Kanan Bawah: Scroll Naik ke Filter */}
+      <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-30 animate-in fade-in">
         <button
           type="button"
           onClick={() => {
@@ -677,17 +677,17 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="bg-amber-400 hover:bg-amber-300 text-brand-950 font-black text-xs px-4 py-3 rounded-2xl shadow-2xl border-2 border-amber-500 transition-all flex items-center gap-2 hover:scale-105 active:scale-95 group"
+          className="bg-amber-400 hover:bg-amber-300 text-brand-950 font-black text-xs px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-xl border-2 border-amber-500 transition-all flex items-center gap-1.5 sm:gap-2 hover:scale-105 active:scale-95 group opacity-90 hover:opacity-100"
           title="Sesuaikan Pilihan Villa Anda"
         >
-          <span className="w-6 h-6 rounded-lg bg-brand-950 text-amber-300 flex items-center justify-center text-xs group-hover:-translate-y-0.5 transition-transform">
+          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-brand-950 text-amber-300 flex items-center justify-center text-[10px] sm:text-xs group-hover:-translate-y-0.5 transition-transform">
             <i className="fa-solid fa-arrow-up"></i>
           </span>
           <span className="hidden xs:inline sm:inline text-xs font-bold">
             Sesuaikan Pilihan Villa ({displayVillas.length})
           </span>
-          <span className="inline xs:hidden sm:hidden text-xs font-black">
-            Filter Villa ({displayVillas.length})
+          <span className="inline xs:hidden sm:hidden text-[11px] font-black">
+            Filter ({displayVillas.length})
           </span>
         </button>
       </div>

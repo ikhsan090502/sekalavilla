@@ -93,24 +93,24 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
       </div>
 
       {/* ── KONTEN ── */}
-      <div className={`p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 ${
+      <div className={`p-3 sm:p-5 flex-1 flex flex-col justify-between gap-2 sm:gap-3 ${
         isLarge ? 'md:col-span-7 md:p-6' : ''
       }`}>
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {/* Judul + badge #01 */}
-          <div className="flex items-start gap-2">
-            <span className="bg-amber-400 text-brand-950 text-[11px] font-black px-2 py-0.5 rounded-lg border border-amber-500 shadow-sm shrink-0 mt-0.5 leading-tight">
+          <div className="flex items-start gap-1.5 sm:gap-2">
+            <span className="bg-amber-400 text-brand-950 text-[10px] sm:text-[11px] font-black px-1.5 py-0.5 rounded-md sm:rounded-lg border border-amber-500 shadow-sm shrink-0 mt-0.5 leading-none">
               #{String(villa.catalogNumber || 1).padStart(2, '0')}
             </span>
             <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition flex-1 ${
-              isLarge ? 'text-lg sm:text-2xl' : 'text-base sm:text-lg'
+              isLarge ? 'text-lg sm:text-2xl' : 'text-xs sm:text-lg'
             }`}>
               {unitLabel}
             </h3>
           </div>
 
           {/* Kapasitas & kamar */}
-          <div className="flex items-center gap-3 text-xs text-sand-700 font-semibold">
+          <div className="flex items-center gap-2.5 text-[11px] sm:text-xs text-sand-700 font-semibold">
             <span className="flex items-center gap-1">
               <i className="fa-solid fa-users text-brand-700 text-[10px]"></i>
               Max {villa.capacity} Pax
@@ -161,7 +161,7 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
         </div>
 
         {/* ── HARGA & TOMBOL ── */}
-        <div className="space-y-2 pt-3 border-t border-sand-100">
+        <div className="space-y-2 pt-2.5 border-t border-sand-100">
           {/* Daftar Harga (toggle atau langsung) */}
           {isLarge ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200">
@@ -185,22 +185,22 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setShowPriceList(prev => !prev); }}
-                className="w-full text-[11px] font-bold text-brand-900 bg-sand-50 hover:bg-sand-100 py-2 px-3 rounded-xl border border-sand-200 transition flex items-center justify-between"
+                className="w-full text-[10px] sm:text-[11px] font-bold text-brand-900 bg-sand-50 hover:bg-sand-100 py-1.5 px-2 rounded-xl border border-sand-200 transition flex items-center justify-between"
               >
-                <span className="flex items-center gap-1.5">
-                  <i className="fa-solid fa-tags text-amber-500"></i>
+                <span className="flex items-center gap-1">
+                  <i className="fa-solid fa-tags text-amber-500 text-[10px]"></i>
                   <span>Daftar Harga</span>
                 </span>
-                <span className="text-[10px] text-sand-500 flex items-center gap-1">
-                  <span>{showPriceList ? 'Tutup' : 'Lihat 4 Tarif'}</span>
-                  <i className={`fa-solid ${showPriceList ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
+                <span className="text-[9px] text-sand-500 flex items-center gap-1 font-semibold">
+                  <span>{showPriceList ? 'Tutup' : '4 Tarif'}</span>
+                  <i className={`fa-solid ${showPriceList ? 'fa-chevron-up' : 'fa-chevron-down'} text-[8px]`}></i>
                 </span>
               </button>
 
               {showPriceList && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="grid grid-cols-2 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200 mt-1.5"
+                  className="grid grid-cols-2 gap-1 text-[9px] sm:text-[10px] bg-sand-50 p-1.5 rounded-xl border border-sand-200 mt-1.5"
                 >
                   {[
                     { label: 'Weekday', price: priceInfo.weekdayPrice, badge: 'Harga Weekday' },
@@ -208,11 +208,11 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
                     { label: 'Weekend', price: priceInfo.weekendPrice, badge: 'Harga Weekend' },
                     { label: 'Minggu',  price: priceInfo.sundayPrice,  badge: 'Harga Minggu' },
                   ].map(({ label, price, badge }) => (
-                    <div key={label} className={`text-center p-1.5 rounded-lg transition ${
+                    <div key={label} className={`text-center p-1 rounded-lg transition ${
                       priceInfo.isSpecificDate && priceInfo.dayBadge === badge
                         ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''
                     }`}>
-                      <span className="text-sand-500 font-bold block">{label}</span>
+                      <span className="text-sand-500 font-bold block text-[8px]">{label}</span>
                       <strong className="text-brand-900 font-black">{formatRupiah(price)}</strong>
                     </div>
                   ))}
@@ -221,31 +221,29 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
             </div>
           )}
 
-          {/* Harga display + tombol WA */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Harga display + tombol WA (Vertikal di layar kecil/grid 2 kolom agar tidak bertabrakan) */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
             <div className="min-w-0">
               {priceInfo.isSpecificDate ? (
                 <>
-                  <span className="text-[9px] uppercase font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-md inline-block mb-0.5">
-                    {priceInfo.dayBadge} ({priceInfo.dayName})
+                  <span className="text-[9px] uppercase font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded inline-block mb-0.5">
+                    {priceInfo.dayBadge}
                   </span>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-base sm:text-lg font-black text-brand-900">
+                    <span className="text-sm sm:text-lg font-black text-brand-900">
                       {formatRupiah(priceInfo.displayPrice)}
                     </span>
-                    <span className="text-[10px] text-sand-500">/malam</span>
+                    <span className="text-[9px] text-sand-500">/malam</span>
                   </div>
                 </>
               ) : (
                 <>
-                  <span className="text-[9px] uppercase font-bold text-sand-500 block">Range Harga / Malam</span>
+                  <span className="text-[8px] sm:text-[9px] uppercase font-bold text-sand-500 block leading-tight">Mulai Dari</span>
                   <div className="flex items-baseline gap-1 flex-wrap">
-                    <span className="text-sm sm:text-base font-black text-brand-900 leading-tight">
-                      {priceInfo.minPrice === priceInfo.maxPrice
-                        ? formatRupiah(priceInfo.minPrice)
-                        : `${formatRupiah(priceInfo.minPrice)} – ${formatRupiah(priceInfo.maxPrice)}`}
+                    <span className="text-xs sm:text-base font-black text-brand-900 leading-tight">
+                      {formatRupiah(priceInfo.minPrice)}
                     </span>
-                    <span className="text-[10px] text-sand-500">/malam</span>
+                    <span className="text-[9px] text-sand-500">/malam</span>
                   </div>
                 </>
               )}
@@ -254,7 +252,7 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
             <button
               type="button"
               onClick={handleCekTanggalWA}
-              className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] sm:text-xs font-bold px-3 sm:px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-emerald-800 shrink-0 whitespace-nowrap"
+              className="w-full sm:w-auto justify-center bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-[11px] font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-emerald-800 shrink-0"
               title={`Cek Tanggal ${unitLabel}`}
             >
               <i className="fa-brands fa-whatsapp text-sm text-emerald-200"></i>
