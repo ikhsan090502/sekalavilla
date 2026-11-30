@@ -175,7 +175,70 @@ if ($path === 'villas') {
 }
 
 // ============================================================================
-// 4. REGIONS (?route=regions)
+// 4. BANNERS (?route=banners)
+// ============================================================================
+if ($path === 'banners') {
+    if ($method === 'GET') {
+        $rows = $pdo->query("SELECT * FROM banners WHERE is_active = 1 ORDER BY sort_order ASC, created_at DESC")->fetchAll();
+        $result = array_map(function($r) {
+            return [
+                'id' => $r['id'],
+                'imageUrl' => $r['image_url'] ?? ($r['image'] ?? ''),
+                'title' => $r['title'] ?? '',
+                'subtitle' => $r['subtitle'] ?? '',
+                'buttonText' => $r['button_text'] ?? '',
+                'buttonLink' => $r['button_link'] ?? '',
+                'hasText' => (bool)($r['has_text'] ?? false)
+            ];
+        }, $rows);
+        respond($result);
+    }
+
+    if ($method === 'POST') {
+        $id = $input['id'] ?? ('ban-' . time());
+        // Buat tabel jika belum ada
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS banners (
+                id VARCHAR(100) PRIMARY KEY,
+                image_url TEXT,
+                title VARCHAR(255) DEFAULT '',
+                subtitle VARCHAR(255) DEFAULT '',
+                button_text VARCHAR(100) DEFAULT '',
+                button_link VARCHAR(255) DEFAULT '',
+                has_text TINYINT(1) DEFAULT 0,
+                sort_order INT DEFAULT 0,
+                is_active TINYINT(1) DEFAULT 1,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch (Exception $e) {}
+
+        $stmt = $pdo->prepare("INSERT INTO banners (id, image_url, title, subtitle, button_text, button_link, has_text)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+            image_url=VALUES(image_url), title=VALUES(title), subtitle=VALUES(subtitle),
+            button_text=VALUES(button_text), button_link=VALUES(button_link), has_text=VALUES(has_text)");
+        $stmt->execute([
+            $id,
+            $input['imageUrl'] ?? ($input['image'] ?? ''),
+            $input['title'] ?? '',
+            $input['subtitle'] ?? '',
+            $input['buttonText'] ?? '',
+            $input['buttonLink'] ?? '',
+            !empty($input['hasText']) ? 1 : 0
+        ]);
+        respond(['success' => true, 'id' => $id]);
+    }
+
+    if ($method === 'DELETE') {
+        $id = $_GET['id'] ?? ($input['id'] ?? '');
+        $stmt = $pdo->prepare("DELETE FROM banners WHERE id = ?");
+        $stmt->execute([$id]);
+        respond(['success' => true]);
+    }
+}
+
+// ============================================================================
+// 5. REGIONS (?route=regions)
 // ============================================================================
 if ($path === 'regions') {
     if ($method === 'GET') {

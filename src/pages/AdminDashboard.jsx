@@ -207,6 +207,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     const updated = [...regions, newReg];
     setRegions(updated);
     storage.saveRegions(updated);
+    villaApi.saveRegion(newReg);
     onDataChanged();
     setNewRegionName('');
     setNewRegionBadge('');
@@ -217,17 +218,20 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     e.preventDefault();
     if (!newTypeName.trim()) return;
     const tId = newTypeName.toLowerCase().replace(/[^a-z0-9]/g, '-').trim() || ('type-' + Date.now());
+    let targetReg = null;
     const updated = regions.map(r => {
       if (r.id === selectedRegionForType) {
-        return {
+        targetReg = {
           ...r,
           types: [...r.types, { id: tId, name: newTypeName.trim(), icon: newTypeIcon }]
         };
+        return targetReg;
       }
       return r;
     });
     setRegions(updated);
     storage.saveRegions(updated);
+    if (targetReg) villaApi.saveRegion(targetReg);
     onDataChanged();
     setNewTypeName('');
     triggerToast(`✅ Tipe akomodasi "${newTypeName}" berhasil ditambahkan ke daerah!`);
@@ -235,17 +239,20 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
   const handleDeleteTypeFromRegion = (regId, typeId) => {
     if (!confirm('Hapus tipe akomodasi ini dari daerah?')) return;
+    let targetReg = null;
     const updated = regions.map(r => {
       if (r.id === regId) {
-        return {
+        targetReg = {
           ...r,
           types: r.types.filter(t => t.id !== typeId)
         };
+        return targetReg;
       }
       return r;
     });
     setRegions(updated);
     storage.saveRegions(updated);
+    if (targetReg) villaApi.saveRegion(targetReg);
     onDataChanged();
     triggerToast('Tipe akomodasi dihapus.');
   };
@@ -302,16 +309,20 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       return;
     }
     let updated;
+    let savedItem;
     if (editingBanner) {
-      updated = banners.map(b => b.id === editingBanner.id ? { ...bannerForm, id: editingBanner.id } : b);
+      savedItem = { ...bannerForm, id: editingBanner.id };
+      updated = banners.map(b => b.id === editingBanner.id ? savedItem : b);
     } else {
-      updated = [...banners, { ...bannerForm, id: 'ban-' + Date.now() }];
+      savedItem = { ...bannerForm, id: 'ban-' + Date.now() };
+      updated = [...banners, savedItem];
     }
     setBanners(updated);
     storage.saveBanners(updated);
+    villaApi.saveBanner(savedItem);
     onDataChanged();
     setBannerModalOpen(false);
-    triggerToast('Banner berhasil disimpan!');
+    triggerToast('Banner berhasil disimpan ke server! ✅');
   };
 
   const deleteBanner = (id) => {
@@ -319,8 +330,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     const updated = banners.filter(b => b.id !== id);
     setBanners(updated);
     storage.saveBanners(updated);
+    villaApi.deleteBanner(id);
     onDataChanged();
-    triggerToast('Banner berhasil dihapus.');
+    triggerToast('Banner berhasil dihapus dari server! ✅');
   };
 
   // Deteksi nomor katalog yang kosong / belum ada villanya
@@ -498,16 +510,17 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     }
   };
 
-  const handleSaveScrapedUnit = () => {
+  const handleSaveScrapedUnit = async () => {
     if (!scrapedResult) return;
     const updated = [scrapedResult, ...villas];
     setVillas(updated);
     storage.saveVillas(updated);
-    onDataChanged();
+    await villaApi.saveVilla(scrapedResult, true);
+    if (onDataChanged) await onDataChanged();
     setScraperModalOpen(false);
     setScrapedResult(null);
     setScraperInput('');
-    triggerToast(`✅ Unit "${scrapedResult.name}" berhasil ditarik & masuk katalog!`);
+    triggerToast(`✅ Unit "${scrapedResult.name}" berhasil ditarik & disinkronkan ke server!`);
   };
 
   // PROMO SETTINGS HANDLER

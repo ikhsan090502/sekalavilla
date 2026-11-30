@@ -193,6 +193,83 @@ export const villaApi = {
     return storage.getSettings();
   },
 
+  async saveBanner(bannerData) {
+    const all = storage.getBanners ? storage.getBanners() : [];
+    const exists = all.some(b => b.id === bannerData.id);
+    const updated = exists ? all.map(b => b.id === bannerData.id ? bannerData : b) : [...all, bannerData];
+    if (storage.saveBanners) storage.saveBanners(updated);
+
+    if (this.isConfigured()) {
+      try {
+        const url = buildApiUrl('banners');
+        await fetch(url, {
+          method: 'POST',
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify(bannerData)
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal simpan banner ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async deleteBanner(id) {
+    const all = storage.getBanners ? storage.getBanners() : [];
+    const updated = all.filter(b => b.id !== id);
+    if (storage.saveBanners) storage.saveBanners(updated);
+
+    if (this.isConfigured()) {
+      try {
+        const url = buildApiUrl(`banners?id=${encodeURIComponent(id)}`);
+        await fetch(url, {
+          method: 'DELETE',
+          headers: DEFAULT_HEADERS
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal hapus banner ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async saveRegion(regionData) {
+    const all = storage.getRegions ? storage.getRegions() : [];
+    const exists = all.some(r => r.id === regionData.id);
+    const updated = exists ? all.map(r => r.id === regionData.id ? regionData : r) : [...all, regionData];
+    if (storage.saveRegions) storage.saveRegions(updated);
+
+    if (this.isConfigured()) {
+      try {
+        const url = buildApiUrl('regions');
+        await fetch(url, {
+          method: 'POST',
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify(regionData)
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal simpan region ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async getRegions() {
+    if (this.isConfigured()) {
+      try {
+        const url = buildApiUrl('regions');
+        const res = await fetch(url, { headers: DEFAULT_HEADERS });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && json.length > 0) return json;
+        }
+      } catch (err) {
+        console.warn('⚠️ Gagal fetch regions dari API:', err.message);
+      }
+    }
+    return storage.getRegions ? storage.getRegions() : [];
+  },
+
   // =========================================================================
   // SAVE / UPDATE ke database (CMS Admin)
   // =========================================================================

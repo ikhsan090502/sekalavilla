@@ -156,13 +156,22 @@ export default function App() {
 
   const reloadData = async () => {
     setLoadingVillas(true);
-    const data = await villaApi.getVillas(filters);
-    setVillas(data);
-    setBanners(storage.getBanners());
-    setSettings(storage.getSettings());
-    setRegions(storage.getRegions());
-    setArticles(storage.getArticles());
-    setLoadingVillas(false);
+    try {
+      const data = await villaApi.getVillas(filters);
+      setVillas(data);
+      const b = await villaApi.getBanners();
+      setBanners(b);
+      const s = await villaApi.getSettings();
+      setSettings(s);
+      const r = await villaApi.getRegions();
+      setRegions(r);
+      const a = await villaApi.getArticles();
+      setArticles(a);
+    } catch (err) {
+      console.warn('Gagal reload data dari API:', err);
+    } finally {
+      setLoadingVillas(false);
+    }
   };
 
   // Popup memilih lokasi lama dinonaktifkan karena alur baru sudah langsung memilih lokasi di Landing Page
