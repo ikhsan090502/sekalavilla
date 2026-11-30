@@ -254,6 +254,26 @@ export const villaApi = {
     return updated;
   },
 
+  async deleteRegion(id) {
+    const all = storage.getRegions ? storage.getRegions() : [];
+    const updated = all.filter(r => r.id !== id);
+    if (storage.saveRegions) storage.saveRegions(updated);
+
+    if (this.isConfigured()) {
+      try {
+        const url = buildApiUrl('regions', { id });
+        await fetch(url, {
+          method: 'DELETE',
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify({ id })
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal hapus region ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
   async getRegions() {
     if (this.isConfigured()) {
       try {

@@ -65,41 +65,72 @@ export default function ArticleDetailModal({ article, onClose }) {
 
         {/* Scrollable Article Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
-          {/* Header Image */}
-          <div className="relative aspect-[16/9] w-full bg-sand-200 overflow-hidden">
-            <img 
-              src={article.image} 
-              alt={article.title} 
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-black/30"></div>
-            
-            <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 text-white space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase px-3 py-1 rounded-full shadow inline-block">
+          {/* Header Image Banner Penuh */}
+          {article.image && (article.imagePosition === 'top-full' || !article.imagePosition) ? (
+            <div className="relative aspect-[16/9] w-full bg-sand-200 overflow-hidden">
+              <img 
+                src={article.image} 
+                alt={article.title} 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-black/30"></div>
+              
+              <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 text-white space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase px-3 py-1 rounded-full shadow inline-block">
+                    {article.category || 'Artikel'}
+                  </span>
+                  {article.readingTime && (
+                    <span className="bg-white/20 backdrop-blur text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                      <i className="fa-regular fa-clock mr-1 text-amber-300"></i>{article.readingTime}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="font-serif text-xl sm:text-3xl font-bold leading-tight text-white drop-shadow">
+                  {article.title}
+                </h1>
+
+                <div className="flex items-center gap-3 text-xs text-sand-200 font-medium">
+                  <span><i className="fa-regular fa-calendar mr-1 text-amber-300"></i>{article.date || 'Terbaru'}</span>
+                  <span>•</span>
+                  <span><i className="fa-regular fa-user mr-1 text-amber-300"></i>Oleh: {article.author || 'Sekala'}</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-5 sm:p-8 border-b border-sand-200 bg-sand-50/60">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="bg-brand-900 text-amber-300 text-[10px] font-black uppercase px-3 py-1 rounded-full shadow inline-block">
                   {article.category || 'Artikel'}
                 </span>
                 {article.readingTime && (
-                  <span className="bg-white/20 backdrop-blur text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                    <i className="fa-regular fa-clock mr-1 text-amber-300"></i>{article.readingTime}
+                  <span className="bg-sand-200 text-sand-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                    <i className="fa-regular fa-clock mr-1 text-brand-700"></i>{article.readingTime}
                   </span>
                 )}
               </div>
-
-              <h1 className="font-serif text-xl sm:text-3xl font-bold leading-tight text-white drop-shadow">
+              <h1 className="font-serif text-xl sm:text-3xl font-bold leading-tight text-brand-900 mb-2">
                 {article.title}
               </h1>
-
-              <div className="flex items-center gap-3 text-xs text-sand-200 font-medium">
-                <span><i className="fa-regular fa-calendar mr-1 text-amber-300"></i>{article.date || 'Terbaru'}</span>
+              <div className="flex items-center gap-3 text-xs text-sand-600 font-medium">
+                <span><i className="fa-regular fa-calendar mr-1 text-brand-700"></i>{article.date || 'Terbaru'}</span>
                 <span>•</span>
-                <span><i className="fa-regular fa-user mr-1 text-amber-300"></i>Oleh: {article.author || 'Sekala'}</span>
+                <span><i className="fa-regular fa-user mr-1 text-brand-700"></i>Oleh: {article.author || 'Sekala'}</span>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Article Text Content */}
           <div className="p-5 sm:p-8 space-y-6 max-w-2xl mx-auto">
+            {/* Banner Atas Kiri / Atas Kanan */}
+            {article.image && (article.imagePosition === 'top-left' || article.imagePosition === 'top-right') && (
+              <div className={`rounded-2xl overflow-hidden shadow-md border border-sand-200 mb-4 sm:w-1/2 aspect-[16/10] ${
+                article.imagePosition === 'top-left' ? 'sm:float-left sm:mr-6' : 'sm:float-right sm:ml-6'
+              }`}>
+                <img src={article.image} alt={article.title} className="w-full h-full object-cover" />
+              </div>
+            )}
             {article.summary && (
               <div className="p-4 rounded-2xl bg-amber-50 border-l-4 border-amber-400 text-xs sm:text-sm font-medium text-sand-900 leading-relaxed italic shadow-xs">
                 "{article.summary}"

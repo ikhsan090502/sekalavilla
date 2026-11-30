@@ -273,58 +273,76 @@ if ($path === 'regions') {
         ]);
         respond(['success' => true, 'id' => $id]);
     }
+
+    if ($method === 'DELETE') {
+        $id = $_GET['id'] ?? ($input['id'] ?? '');
+        $stmt = $pdo->prepare("DELETE FROM regions WHERE id = ?");
+        $stmt->execute([$id]);
+        respond(['success' => true]);
+    }
 }
 
 // ============================================================================
 // 5. ARTICLES (?route=articles)
 // ============================================================================
 if ($path === 'articles') {
+    // Auto-migrate: tambah kolom image_position jika belum ada
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM articles")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('image_position', $cols)) {
+            $pdo->exec("ALTER TABLE articles ADD COLUMN image_position VARCHAR(20) DEFAULT 'top-full'");
+        }
+    } catch (Exception $e) {}
+
     if ($method === 'GET') {
         $rows = $pdo->query("SELECT * FROM articles ORDER BY created_at DESC")->fetchAll();
         $result = array_map(function($r) {
             return [
-                'id' => $r['id'],
-                'slug' => $r['slug'],
-                'title' => $r['title'],
-                'category' => $r['category'],
-                'location' => $r['location'],
-                'image' => $r['image'],
-                'summary' => $r['summary'],
-                'content' => $r['content'],
-                'author' => $r['author'],
-                'readingTime' => $r['reading_time'],
-                'metaTitle' => $r['meta_title'],
-                'metaDesc' => $r['meta_desc'],
-                'focusKeyword' => $r['focus_keyword'],
-                'tags' => json_decode($r['tags_json'] ?? '[]', true) ?: []
+                'id'            => $r['id'],
+                'slug'          => $r['slug'],
+                'title'         => $r['title'],
+                'category'      => $r['category'],
+                'location'      => $r['location'],
+                'image'         => $r['image'],
+                'imagePosition' => $r['image_position'] ?? 'top-full',
+                'summary'       => $r['summary'],
+                'content'       => $r['content'],
+                'author'        => $r['author'],
+                'readingTime'   => $r['reading_time'],
+                'metaTitle'     => $r['meta_title'],
+                'metaDesc'      => $r['meta_desc'],
+                'focusKeyword'  => $r['focus_keyword'],
+                'tags'          => json_decode($r['tags_json'] ?? '[]', true) ?: []
             ];
         }, $rows);
         respond($result);
     }
 
     if ($method === 'POST') {
-        $id = $input['id'] ?? ('art-' . time());
+        $id   = $input['id'] ?? ('art-' . time());
         $slug = $input['slug'] ?? (strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $input['title'] ?? ''))));
-        $stmt = $pdo->prepare("INSERT INTO articles (id, slug, title, category, location, image, summary, content, author, reading_time, meta_title, meta_desc, focus_keyword, tags_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        $stmt = $pdo->prepare("INSERT INTO articles (id, slug, title, category, location, image, image_position, summary, content, author, reading_time, meta_title, meta_desc, focus_keyword, tags_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
             slug=VALUES(slug), title=VALUES(title), category=VALUES(category), location=VALUES(location),
-            image=VALUES(image), summary=VALUES(summary), content=VALUES(content), author=VALUES(author),
+            image=VALUES(image), image_position=VALUES(image_position),
+            summary=VALUES(summary), content=VALUES(content), author=VALUES(author),
             reading_time=VALUES(reading_time), meta_title=VALUES(meta_title), meta_desc=VALUES(meta_desc),
             focus_keyword=VALUES(focus_keyword), tags_json=VALUES(tags_json)");
         $stmt->execute([
             $id,
             $slug,
-            $input['title'] ?? '',
-            $input['category'] ?? 'Panduan Wisata',
-            $input['location'] ?? 'Tawangmangu',
-            $input['image'] ?? '',
-            $input['summary'] ?? '',
-            $input['content'] ?? '',
-            $input['author'] ?? 'Admin Sekala',
-            $input['readingTime'] ?? '3 Menit',
-            $input['metaTitle'] ?? '',
-            $input['metaDesc'] ?? '',
+            $input['title']        ?? '',
+            $input['category']     ?? 'Panduan Wisata',
+            $input['location']     ?? 'Tawangmangu',
+            $input['image']        ?? '',
+            $input['imagePosition'] ?? 'top-full',
+            $input['summary']      ?? '',
+            $input['content']      ?? '',
+            $input['author']       ?? 'Admin Sekala',
+            $input['readingTime']  ?? '3 Menit',
+            $input['metaTitle']    ?? '',
+            $input['metaDesc']     ?? '',
             $input['focusKeyword'] ?? '',
             json_encode($input['tags'] ?? [])
         ]);

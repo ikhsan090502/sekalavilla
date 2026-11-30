@@ -90,8 +90,8 @@ export default function ArticlePage({ article, settings, onBack, onNavigateHome 
             </div>
           </header>
 
-          {/* Main Cover Image (Hanya tampil jika ada gambar) */}
-          {article.image && (
+          {/* Main Cover Image (Hanya tampil jika ada gambar & posisi top-full) */}
+          {article.image && (article.imagePosition === 'top-full' || !article.imagePosition) && (
             <div className="relative aspect-[16/9] rounded-3xl overflow-hidden shadow-xl mb-8 border border-sand-200 bg-sand-200">
               <img 
                 src={article.image} 
@@ -102,7 +102,15 @@ export default function ArticlePage({ article, settings, onBack, onNavigateHome 
           )}
 
           {/* Article Body Content */}
-          <article className="space-y-6 max-w-3xl mx-auto">
+          <article className="space-y-6 max-w-3xl mx-auto clear-both">
+            {/* Banner Atas Kiri / Atas Kanan */}
+            {article.image && (article.imagePosition === 'top-left' || article.imagePosition === 'top-right') && (
+              <div className={`rounded-3xl overflow-hidden shadow-lg border border-sand-200 mb-6 aspect-[16/10] sm:w-1/2 ${
+                article.imagePosition === 'top-left' ? 'sm:float-left sm:mr-8' : 'sm:float-right sm:ml-8'
+              }`}>
+                <img src={article.image} alt={article.title} className="w-full h-full object-cover" />
+              </div>
+            )}
             {article.summary && (
               <div className="p-5 sm:p-6 rounded-3xl bg-amber-50/80 border-l-4 border-amber-400 text-xs sm:text-sm font-medium text-sand-900 leading-relaxed italic shadow-xs">
                 "{article.summary}"

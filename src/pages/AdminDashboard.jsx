@@ -26,6 +26,22 @@ const ADMIN_ACCOUNTS = [
   }
 ];
 
+// =====================================================================
+// HELPER FORMAT RUPIAH TITIK RIBUAN INPUT (Misal: 1500000 -> 1.500.000)
+// =====================================================================
+export const formatRupiahInput = (val) => {
+  if (val === '' || val === null || val === undefined) return '';
+  const numStr = String(val).replace(/\D/g, '');
+  if (!numStr) return '';
+  return new Intl.NumberFormat('id-ID').format(parseInt(numStr, 10));
+};
+
+export const parseRupiahInput = (val) => {
+  if (val === '' || val === null || val === undefined) return '';
+  const cleaned = String(val).replace(/\D/g, '');
+  return cleaned ? parseInt(cleaned, 10) : '';
+};
+
 export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   // Cek user tersimpan di localStorage
   const getSavedUser = () => {
@@ -73,6 +89,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     category: 'Panduan Wisata',
     location: isSuperAdmin ? 'Tawangmangu' : (currentUser?.location || 'Tawangmangu'),
     image: '',
+    imagePosition: 'top-full',
     summary: '',
     content: '',
     author: 'Admin Sekala',
@@ -82,6 +99,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     tagsText: '',
     readingTime: '3 Menit'
   });
+  const [articleImgDragging, setArticleImgDragging] = React.useState(false);
+  const [articleImgUploading, setArticleImgUploading] = React.useState(false);
 
   // Region / Type Custom Form State
   const [newRegionName, setNewRegionName] = useState('');
@@ -107,6 +126,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [villaModalOpen, setVillaModalOpen] = useState(false);
   const [editingVilla, setEditingVilla] = useState(null);
   const [deleteConfirmVilla, setDeleteConfirmVilla] = useState(null);
+  // Generic delete confirm modal (artikel, banner, daerah, tipe)
+  const [deleteConfirmData, setDeleteConfirmData] = useState(null);
   const [villaForm, setVillaForm] = useState({
     name: '',
     hideName: false,
@@ -199,6 +220,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       id: rId,
       name: newRegionName.trim(),
       badge: newRegionBadge.trim() || 'Destinasi Baru',
+      image: '',
+      imageEnabled: false,
       types: [
         { id: 'villa', name: 'Villa', icon: 'fa-house-chimney-window' },
         { id: 'glamping', name: 'Glamping', icon: 'fa-campground' }
@@ -238,23 +261,86 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   };
 
   const handleDeleteTypeFromRegion = (regId, typeId) => {
-    if (!confirm('Hapus tipe akomodasi ini dari daerah?')) return;
-    let targetReg = null;
-    const updated = regions.map(r => {
-      if (r.id === regId) {
-        targetReg = {
-          ...r,
-          types: r.types.filter(t => t.id !== typeId)
-        };
-        return targetReg;
+    setDeleteConfirmData({
+      type: 'region-type',
+      title: 'Hapus Tipe Akomodasi?',
+      desc: 'Tipe akomodasi ini akan dihapus dari daerah tersebut.',
+      onConfirm: () => {
+        let targetReg = null;
+        const updated = regions.map(r => {
+          if (r.id === regId) {
+            targetReg = { ...r, types: r.types.filter(t => t.id !== typeId) };
+            return targetReg;
+          }
+          return r;
+        });
+        setRegions(updated);
+        storage.saveRegions(updated);
+        if (targetReg) villaApi.saveRegion(targetReg);
+        onDataChanged();
+        triggerToast('Tipe akomodasi dihapus.');
+        setDeleteConfirmData(null);
       }
-      return r;
     });
+  };
+
+  const handleDeleteRegion = (r) => {
+    setDeleteConfirmData({
+      type: 'region',
+      title: 'Hapus Daerah?',
+      desc: `Daerah "${r.name}" beserta semua tipe akomodasinya akan dihapus permanen.`,
+      onConfirm: () => {
+        const updated = regions.filter(reg => reg.id !== r.id);
+        setRegions(updated);
+        storage.saveRegions(updated);
+        villaApi.deleteRegion(r.id);
+        onDataChanged();
+        triggerToast(`Daerah "${r.name}" berhasil dihapus! ✅`);
+        setDeleteConfirmData(null);
+      }
+    });
+  };
+
+  const handleRegionImageUpload = async (regId, file) => {
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      triggerToast('⚠️ File melebihi 3 MB!');
+      return;
+    }
+    triggerToast('⏳ Mengunggah foto daerah...');
+    try {
+      const res = await villaApi.uploadPhoto(file);
+      if (res && res.url) {
+        const updated = regions.map(r => r.id === regId ? { ...r, image: res.url } : r);
+        setRegions(updated);
+        storage.saveRegions(updated);
+        villaApi.saveRegion(updated.find(r => r.id === regId));
+        onDataChanged();
+        triggerToast('Foto daerah berhasil diunggah! ✅');
+        return;
+      }
+    } catch (err) {
+      console.warn('Upload foto daerah gagal:', err);
+    }
+    // Fallback DataURL
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const updated = regions.map(r => r.id === regId ? { ...r, image: evt.target.result } : r);
+      setRegions(updated);
+      storage.saveRegions(updated);
+      villaApi.saveRegion(updated.find(r => r.id === regId));
+      onDataChanged();
+      triggerToast('Foto daerah disimpan (lokal).');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleRegionImage = (regId) => {
+    const updated = regions.map(r => r.id === regId ? { ...r, imageEnabled: !r.imageEnabled } : r);
     setRegions(updated);
     storage.saveRegions(updated);
-    if (targetReg) villaApi.saveRegion(targetReg);
+    villaApi.saveRegion(updated.find(r => r.id === regId));
     onDataChanged();
-    triggerToast('Tipe akomodasi dihapus.');
   };
 
   // BANNER HANDLERS
@@ -325,14 +411,21 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     triggerToast('Banner berhasil disimpan ke server! ✅');
   };
 
-  const deleteBanner = (id) => {
-    if (!confirm('Hapus banner ini?')) return;
-    const updated = banners.filter(b => b.id !== id);
-    setBanners(updated);
-    storage.saveBanners(updated);
-    villaApi.deleteBanner(id);
-    onDataChanged();
-    triggerToast('Banner berhasil dihapus dari server! ✅');
+  const deleteBanner = (id, title) => {
+    setDeleteConfirmData({
+      type: 'banner',
+      title: 'Hapus Banner Ini?',
+      desc: `Banner${title ? ` "${title}"` : ''} akan dihapus permanen dari website.`,
+      onConfirm: () => {
+        const updated = banners.filter(b => b.id !== id);
+        setBanners(updated);
+        storage.saveBanners(updated);
+        villaApi.deleteBanner(id);
+        onDataChanged();
+        triggerToast('Banner berhasil dihapus! ✅');
+        setDeleteConfirmData(null);
+      }
+    });
   };
 
   // Deteksi nomor katalog yang kosong / belum ada villanya
@@ -575,6 +668,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       category: 'Panduan Wisata',
       location: currentUser?.location || 'Tawangmangu',
       image: '',
+      imagePosition: 'top-full',
       summary: '',
       content: '',
       author: currentUser?.name || 'Admin Sekala',
@@ -594,6 +688,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       category: art.category || 'Panduan Wisata',
       location: art.location || currentUser?.location || 'Tawangmangu',
       image: art.image || '',
+      imagePosition: art.imagePosition || 'top-full',
       summary: art.summary || '',
       content: art.content || '',
       author: art.author || 'Admin Sekala',
@@ -606,15 +701,21 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     setArticleModalOpen(true);
   };
 
-  const handleDeleteArticle = (id) => {
-    if (window.confirm('Yakin ingin menghapus artikel ini?')) {
-      const filtered = articles.filter(a => a.id !== id);
-      setArticles(filtered);
-      storage.saveArticles(filtered);
-      villaApi.deleteArticle(id);
-      onDataChanged();
-      triggerToast('Artikel berhasil dihapus! ✅');
-    }
+  const handleDeleteArticle = (id, title) => {
+    setDeleteConfirmData({
+      type: 'article',
+      title: 'Hapus Artikel Ini?',
+      desc: `Artikel${title ? ` "${title}"` : ''} akan dihapus permanen. Konten tidak bisa dipulihkan.`,
+      onConfirm: () => {
+        const filtered = articles.filter(a => a.id !== id);
+        setArticles(filtered);
+        storage.saveArticles(filtered);
+        villaApi.deleteArticle(id);
+        onDataChanged();
+        triggerToast('Artikel berhasil dihapus! ✅');
+        setDeleteConfirmData(null);
+      }
+    });
   };
 
   const handleSaveArticle = (e) => {
@@ -633,6 +734,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       category: articleForm.category,
       location: articleForm.location || currentUser?.location || 'Tawangmangu',
       image: articleForm.image.trim(),
+      imagePosition: articleForm.imagePosition || 'top-full',
       summary: articleForm.summary.trim(),
       content: articleForm.content.trim(),
       author: articleForm.author.trim() || 'Admin Sekala',
@@ -1192,47 +1294,110 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
             {/* DAFTAR DAERAH & TIPE YANG SUDAH ADA */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {regions.map(r => (
-                <div key={r.id} className="bg-white rounded-3xl border border-sand-200 p-5 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-sand-100 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-xl bg-brand-900 text-amber-300 flex items-center justify-center text-sm font-bold shadow-xs">
-                        <i className="fa-solid fa-location-dot"></i>
-                      </span>
-                      <div>
-                        <h4 className="font-serif font-bold text-base text-brand-900 leading-snug">{r.name}</h4>
-                        <span className="text-[10px] text-sand-500 font-semibold">{r.badge}</span>
+                <div key={r.id} className="bg-white rounded-3xl border border-sand-200 shadow-sm overflow-hidden">
+                  {/* Foto Daerah (jika ada & aktif) */}
+                  {r.image && r.imageEnabled && (
+                    <div className="relative h-32 bg-sand-200 overflow-hidden">
+                      <img src={r.image} alt={r.name} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-brand-900/70 to-transparent" />
+                      <div className="absolute bottom-2 left-3 text-white">
+                        <span className="font-serif font-bold text-sm drop-shadow">{r.name}</span>
+                        <span className="block text-[10px] text-amber-300 font-semibold">{r.badge}</span>
                       </div>
                     </div>
-                    <span className="text-[10px] bg-sand-100 text-sand-800 font-bold px-2 py-0.5 rounded-md">
-                      {r.types.length} Tipe
-                    </span>
-                  </div>
+                  )}
 
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-extrabold text-sand-400 uppercase tracking-wider block">
-                      Sub-Tipe Akomodasi di Daerah Ini:
-                    </span>
-                    <div className="grid grid-cols-1 gap-2">
-                      {r.types.map(t => (
-                        <div
-                          key={t.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-sand-50 border border-sand-200 text-xs"
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-sand-100 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-xl bg-brand-900 text-amber-300 flex items-center justify-center text-sm font-bold shadow-xs">
+                          <i className="fa-solid fa-location-dot"></i>
+                        </span>
+                        <div>
+                          <h4 className="font-serif font-bold text-base text-brand-900 leading-snug">{r.name}</h4>
+                          <span className="text-[10px] text-sand-500 font-semibold">{r.badge}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] bg-sand-100 text-sand-800 font-bold px-2 py-0.5 rounded-md">
+                          {r.types.length} Tipe
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRegion(r)}
+                          className="w-7 h-7 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center transition text-xs"
+                          title="Hapus daerah ini"
                         >
-                          <span className="flex items-center gap-2 font-bold text-brand-900">
-                            <i className={`fa-solid ${t.icon} text-brand-700 w-4`}></i>
-                            <span>{t.name}</span>
-                          </span>
+                          <i className="fa-solid fa-trash"></i>
+                        </button>
+                      </div>
+                    </div>
 
+                    {/* Upload Foto Daerah */}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-extrabold text-sand-400 uppercase tracking-wider block">Foto Cover Daerah:</span>
+                      <div className="flex items-center gap-2">
+                        <label className="flex-1 cursor-pointer">
+                          <div className="bg-sand-50 border border-sand-200 hover:border-brand-700 rounded-xl px-3 py-2 text-[11px] font-semibold text-sand-700 flex items-center gap-2 transition">
+                            <i className="fa-solid fa-image text-brand-700"></i>
+                            <span>{r.image ? 'Ganti Foto' : 'Upload Foto Daerah'}</span>
+                            <span className="text-[9px] text-sand-500 ml-auto">Maks 3MB</span>
+                          </div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={e => handleRegionImageUpload(r.id, e.target.files?.[0])}
+                          />
+                        </label>
+                        {r.image && (
                           <button
                             type="button"
-                            onClick={() => handleDeleteTypeFromRegion(r.id, t.id)}
-                            className="text-sand-400 hover:text-rose-600 p-1 text-xs transition"
-                            title="Hapus tipe ini"
+                            onClick={() => toggleRegionImage(r.id)}
+                            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold transition border ${
+                              r.imageEnabled
+                                ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                                : 'bg-sand-100 border-sand-200 text-sand-600'
+                            }`}
+                            title={r.imageEnabled ? 'Sembunyikan foto' : 'Tampilkan foto'}
                           >
-                            <i className="fa-solid fa-trash"></i>
+                            <i className={`fa-solid ${r.imageEnabled ? 'fa-eye' : 'fa-eye-slash'} text-xs`}></i>
+                            {r.imageEnabled ? 'ON' : 'OFF'}
                           </button>
+                        )}
+                      </div>
+                      {r.image && (
+                        <div className="h-16 rounded-xl overflow-hidden border border-sand-200 bg-sand-100">
+                          <img src={r.image} alt={r.name} className="w-full h-full object-cover" />
                         </div>
-                      ))}
+                      )}
+                    </div>
+
+                    {/* Sub-Tipe */}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-extrabold text-sand-400 uppercase tracking-wider block">Sub-Tipe Akomodasi:</span>
+                      <div className="grid grid-cols-1 gap-2">
+                        {r.types.map(t => (
+                          <div
+                            key={t.id}
+                            className="flex items-center justify-between p-2.5 rounded-xl bg-sand-50 border border-sand-200 text-xs"
+                          >
+                            <span className="flex items-center gap-2 font-bold text-brand-900">
+                              <i className={`fa-solid ${t.icon} text-brand-700 w-4`}></i>
+                              <span>{t.name}</span>
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTypeFromRegion(r.id, t.id)}
+                              className="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 flex items-center justify-center transition text-[10px]"
+                              title="Hapus tipe ini"
+                            >
+                              <i className="fa-solid fa-trash"></i>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1295,7 +1460,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                       <i className="fa-solid fa-pen-to-square me-1"></i> Edit
                     </button>
                     <button
-                      onClick={() => deleteBanner(b.id)}
+                      onClick={() => deleteBanner(b.id, b.title)}
                       className="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
                     >
                       <i className="fa-solid fa-trash me-1"></i> Hapus
@@ -1523,7 +1688,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                           <i className="fa-solid fa-pen-to-square text-[11px]"></i> Edit
                         </button>
                         <button
-                          onClick={() => handleDeleteArticle(art.id)}
+                          onClick={() => handleDeleteArticle(art.id, art.title)}
                           className="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
                         >
                           <i className="fa-solid fa-trash text-[11px]"></i> Hapus
@@ -1930,15 +2095,21 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
                 <div>
                   <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Harga Weekday / Malam *</label>
-                  <input
-                    type="number"
-                    required
-                    min="100000"
-                    step="50000"
-                    value={villaForm.price}
-                    onChange={e => setVillaForm({ ...villaForm, price: e.target.value })}
-                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-sand-500">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={villaForm.price ? new Intl.NumberFormat('id-ID').format(villaForm.price) : ''}
+                      onChange={e => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setVillaForm({ ...villaForm, price: raw ? parseInt(raw, 10) : '' });
+                      }}
+                      placeholder="1.500.000"
+                      className="w-full bg-sand-50 border border-sand-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-brand-900"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1946,39 +2117,54 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-sand-50 p-3.5 rounded-2xl border border-sand-200">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Jumat (Opsional)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="50000"
-                    placeholder="Contoh: 1750000"
-                    value={villaForm.priceFriday || ''}
-                    onChange={e => setVillaForm({ ...villaForm, priceFriday: e.target.value })}
-                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-sand-500">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="1.750.000"
+                      value={villaForm.priceFriday ? new Intl.NumberFormat('id-ID').format(villaForm.priceFriday) : ''}
+                      onChange={e => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setVillaForm({ ...villaForm, priceFriday: raw ? parseInt(raw, 10) : '' });
+                      }}
+                      className="w-full bg-white border border-sand-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-brand-900"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Weekend / Sabtu</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="50000"
-                    placeholder="Contoh: 2200000"
-                    value={villaForm.priceWeekend || ''}
-                    onChange={e => setVillaForm({ ...villaForm, priceWeekend: e.target.value })}
-                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-sand-500">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="2.200.000"
+                      value={villaForm.priceWeekend ? new Intl.NumberFormat('id-ID').format(villaForm.priceWeekend) : ''}
+                      onChange={e => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setVillaForm({ ...villaForm, priceWeekend: raw ? parseInt(raw, 10) : '' });
+                      }}
+                      className="w-full bg-white border border-sand-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-brand-900"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-sand-800 mb-1">Harga Minggu (Opsional)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="50000"
-                    placeholder="Contoh: 1800000"
-                    value={villaForm.priceSunday || ''}
-                    onChange={e => setVillaForm({ ...villaForm, priceSunday: e.target.value })}
-                    className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-sand-500">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="1.800.000"
+                      value={villaForm.priceSunday ? new Intl.NumberFormat('id-ID').format(villaForm.priceSunday) : ''}
+                      onChange={e => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setVillaForm({ ...villaForm, priceSunday: raw ? parseInt(raw, 10) : '' });
+                      }}
+                      className="w-full bg-white border border-sand-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-brand-900"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2176,6 +2362,15 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               {/* Gambar: Upload File atau Masukkan URL */}
               <div>
                 <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Pilih File Gambar Banner</label>
+                {/* Info ukuran banner */}
+                <div className="mb-2 p-2.5 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2">
+                  <i className="fa-solid fa-circle-info text-blue-600 text-sm mt-0.5 shrink-0"></i>
+                  <div className="text-[11px] text-blue-900 leading-relaxed">
+                    <strong className="block font-bold">Panduan Ukuran Banner:</strong>
+                    <span>Ukuran ideal: <strong>1400 × 560 px</strong> (rasio 5:2) atau <strong>1920 × 768 px</strong> (rasio 2.5:1)</span>
+                    <span className="block mt-0.5">Format: JPG / WebP / PNG &bull; Maks. <strong>3 MB</strong> &bull; Mode landscape (horizontal)</span>
+                  </div>
+                </div>
                 <input
                   type="file"
                   accept="image/*"
@@ -2368,21 +2563,118 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">
-                  URL Foto Cover Artikel (Opsional - Post SEO Murni Teks)
+                <label className="block text-xs font-bold uppercase text-sand-800 mb-2">
+                  Foto Cover Artikel <span className="text-sand-400 normal-case font-normal">(Opsional)</span>
                 </label>
+
+                {/* Drag & Drop Zone */}
+                <div
+                  onDragOver={e => { e.preventDefault(); setArticleImgDragging(true); }}
+                  onDragLeave={() => setArticleImgDragging(false)}
+                  onDrop={async e => {
+                    e.preventDefault();
+                    setArticleImgDragging(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (!file || !file.type.startsWith('image/')) return;
+                    if (file.size > 3 * 1024 * 1024) { triggerToast('⚠️ File melebihi 3 MB!'); return; }
+                    setArticleImgUploading(true);
+                    try {
+                      const res = await villaApi.uploadPhoto(file);
+                      if (res?.url) setArticleForm(prev => ({ ...prev, image: res.url }));
+                    } catch { } finally { setArticleImgUploading(false); }
+                  }}
+                  className={`border-2 border-dashed rounded-2xl p-4 text-center transition ${
+                    articleImgDragging ? 'border-brand-700 bg-brand-50' : 'border-sand-300 bg-sand-50 hover:border-brand-500'
+                  }`}
+                >
+                  {articleImgUploading ? (
+                    <div className="py-3 flex flex-col items-center gap-2">
+                      <i className="fa-solid fa-spinner fa-spin text-brand-700 text-xl"></i>
+                      <span className="text-xs text-sand-600 font-semibold">Mengunggah foto...</span>
+                    </div>
+                  ) : articleForm.image ? (
+                    <div className="relative">
+                      <img src={articleForm.image} alt="Cover" className="w-full max-h-40 object-cover rounded-xl mx-auto" />
+                      <button
+                        type="button"
+                        onClick={() => setArticleForm(prev => ({ ...prev, image: '' }))}
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs shadow"
+                      >
+                        <i className="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer block py-3">
+                      <div className="flex flex-col items-center gap-1.5">
+                        <i className="fa-solid fa-cloud-arrow-up text-brand-700 text-2xl"></i>
+                        <span className="text-xs font-bold text-sand-700">Drag & drop foto di sini</span>
+                        <span className="text-[10px] text-sand-500">atau klik untuk pilih file (JPG/PNG/WebP, Maks 3MB)</span>
+                        <span className="text-[10px] text-sand-400">Ukuran ideal: <strong>1200×630px</strong> atau 16:9</span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async e => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 3 * 1024 * 1024) { triggerToast('⚠️ File melebihi 3 MB!'); return; }
+                          setArticleImgUploading(true);
+                          try {
+                            const res = await villaApi.uploadPhoto(file);
+                            if (res?.url) setArticleForm(prev => ({ ...prev, image: res.url }));
+                            else {
+                              const reader = new FileReader();
+                              reader.onload = ev => setArticleForm(prev => ({ ...prev, image: ev.target.result }));
+                              reader.readAsDataURL(file);
+                            }
+                          } catch {
+                            const reader = new FileReader();
+                            reader.onload = ev => setArticleForm(prev => ({ ...prev, image: ev.target.result }));
+                            reader.readAsDataURL(file);
+                          } finally { setArticleImgUploading(false); }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* URL manual fallback */}
                 <input
                   type="url"
                   value={articleForm.image}
                   onChange={e => setArticleForm({ ...articleForm, image: e.target.value })}
-                  placeholder="Opsional (Kosongkan jika ingin postingan murni teks/judul tanpa thumbnail)"
-                  className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700 font-mono"
+                  placeholder="Atau masukkan URL gambar langsung: https://..."
+                  className="w-full mt-2 bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700 font-mono text-sand-700"
                 />
               </div>
 
+              {/* Pilihan Posisi Banner */}
               {articleForm.image && (
-                <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border border-sand-200 bg-sand-100 max-h-48">
-                  <img src={articleForm.image} alt="Preview Cover" className="w-full h-full object-cover" />
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-2">Posisi Gambar di Artikel</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { value: 'top-full', icon: 'fa-image', label: 'Atas Penuh', desc: 'Banner lebar penuh' },
+                      { value: 'top-left', icon: 'fa-align-left', label: 'Kiri', desc: 'Float kiri, teks kanan' },
+                      { value: 'top-right', icon: 'fa-align-right', label: 'Kanan', desc: 'Float kanan, teks kiri' },
+                    ].map(opt => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setArticleForm({ ...articleForm, imagePosition: opt.value })}
+                        className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition text-center ${
+                          articleForm.imagePosition === opt.value
+                            ? 'border-brand-700 bg-brand-50 text-brand-900'
+                            : 'border-sand-200 bg-sand-50 text-sand-600 hover:border-sand-400'
+                        }`}
+                      >
+                        <i className={`fa-solid ${opt.icon} text-base`}></i>
+                        <span className="text-[10px] font-black uppercase">{opt.label}</span>
+                        <span className="text-[9px] font-medium">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -2791,6 +3083,59 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               >
                 <i className="fa-solid fa-trash-can text-xs"></i>
                 <span>Ya, Hapus Unit</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL KONFIRMASI HAPUS GENERIK (artikel, banner, daerah)  */}
+      {/* ========================================================= */}
+      {deleteConfirmData && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setDeleteConfirmData(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-sand-200 space-y-4 animate-in zoom-in-95 duration-150"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0">
+                <i className="fa-solid fa-triangle-exclamation text-rose-600 text-lg"></i>
+              </div>
+              <div>
+                <h3 className="font-serif font-bold text-base text-brand-900 leading-tight">{deleteConfirmData.title}</h3>
+                <p className="text-xs text-sand-600 mt-1 leading-relaxed">{deleteConfirmData.desc}</p>
+              </div>
+            </div>
+
+            {/* Warning box */}
+            <div className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl">
+              <i className="fa-solid fa-circle-exclamation text-rose-500 text-sm mt-0.5 shrink-0"></i>
+              <p className="text-[11px] text-rose-900 font-semibold leading-relaxed">
+                Tindakan ini <strong>tidak dapat dibatalkan</strong>. Data yang dihapus tidak bisa dipulihkan kembali.
+              </p>
+            </div>
+
+            {/* Buttons */}
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmData(null)}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-sand-100 hover:bg-sand-200 text-sand-800 font-bold text-xs transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={deleteConfirmData.onConfirm}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5"
+              >
+                <i className="fa-solid fa-trash-can text-xs"></i>
+                <span>Ya, Hapus</span>
               </button>
             </div>
           </div>
