@@ -91,13 +91,11 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
         isLarge ? 'md:col-span-7 md:p-6' : ''
       }`}>
         <div>
-          {/* Judul Villa & Badge No Katalog (Untuk 1 Baris maupun 2 Baris tetap ada di kiri judul) */}
+          {/* Judul Villa & Badge No Katalog (#01 kuning selalu tampil di sebelah kiri judul) */}
           <div className="flex items-start gap-2">
-            {catNum && (
-              <span className="bg-amber-400 text-brand-950 text-xs font-black px-2 py-0.5 rounded-lg border border-amber-500 shadow-2xs shrink-0 mt-0.5">
-                #{String(villa.catalogNumber || 1).padStart(2, '0')}
-              </span>
-            )}
+            <span className="bg-amber-400 text-brand-950 text-xs font-black px-2 py-0.5 rounded-lg border border-amber-500 shadow-2xs shrink-0 mt-0.5">
+              #{String(villa.catalogNumber || 1).padStart(2, '0')}
+            </span>
             <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition flex-1 ${
               isLarge ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
             }`}>
