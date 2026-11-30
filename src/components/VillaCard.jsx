@@ -16,10 +16,8 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
   const catNum = villa.catalogNumber ? formatCatalogNumber(villa.catalogNumber) : null;
   const priceInfo = getVillaPriceForDate(villa, checkInDate);
 
-  // Label tampilan unit (sembunyikan nama asli jika hideName aktif)
-  const unitLabel = villa.hideName
-    ? `${typeLabel} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
-    : villa.name;
+  // Label tampilan unit: Selalu sembunyikan nama villa asli, tampilkan tipe & nomor katalog
+  const unitLabel = `${typeLabel} #${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   // Handler tombol Cek Tanggal via WA
   const handleCekTanggalWA = (e) => {
@@ -261,20 +259,16 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {/* Tombol Cek Tanggal via WA */}
+              {/* Tombol Cek Tanggal via WA (Tombol Detail dihapus, card sendiri bisa diklik untuk buka popup detail) */}
               <button
                 type="button"
                 onClick={handleCekTanggalWA}
-                className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold px-2.5 py-2.5 rounded-xl transition flex items-center gap-1 shadow-sm border border-emerald-800 shrink-0"
+                className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-emerald-800 shrink-0"
                 title={`Cek Tanggal ${unitLabel}`}
               >
                 <i className="fa-brands fa-whatsapp text-sm text-emerald-200"></i>
-                <span className="hidden sm:inline">Cek Tanggal</span>
+                <span>Cek Tanggal</span>
               </button>
-              {/* Tombol Detail */}
-              <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500 shrink-0">
-                <i className="fa-solid fa-eye text-xs"></i> Detail
-              </span>
             </div>
           </div>
         </div>

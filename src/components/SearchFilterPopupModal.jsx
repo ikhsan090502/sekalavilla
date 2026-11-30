@@ -166,9 +166,6 @@ export default function SearchFilterPopupModal({
     if (e) e.preventDefault();
     setFilters(prev => ({
       ...prev,
-      location: destination === 'tawangmangu' ? 'Tawangmangu' : destination === 'yogyakarta' ? 'Yogyakarta' : 'all',
-      subLocation: subLocations.join(', '),
-      subLocations: subLocations,
       propertyType: propertyType,
       capacity: parseInt(minCapacity) || 0,
       maxCapacity: parseInt(maxCapacity) || 0,
@@ -250,287 +247,15 @@ export default function SearchFilterPopupModal({
                 Sesuaikan Kriteria Villa & Glamping
               </h3>
               <p className="text-xs text-sand-600 mt-0.5">
-                Pilih lokasi, kapasitas, kamar, dan fasilitas unit impian Anda
+                Sesuaikan kapasitas, kamar, harga, dan fasilitas unit impian Anda
               </p>
             </div>
-          </div>
-
-          {/* STEP 1: PILIH LOKASI */}
-          <div id="step-1-lokasi" className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <label className="text-xs sm:text-sm font-black uppercase tracking-wider text-sand-900 block">
-                  <i className="fa-solid fa-location-dot text-brand-700 mr-1.5"></i> 1. Pilih Lokasi Liburan
-                </label>
-                {!destination && (
-                  <span className="text-[10px] bg-amber-400 text-brand-950 font-black px-2.5 py-0.5 rounded-full border border-amber-500 shadow-2xs animate-pulse">
-                    Wajib Dipilih
-                  </span>
-                )}
-              </div>
-              {destination && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDestination('');
-                    setSubLocations([]);
-                  }}
-                  className="text-xs text-brand-950 hover:text-brand-900 font-black flex items-center gap-1.5 transition bg-amber-400 hover:bg-amber-300 px-3 py-1.5 rounded-xl border border-amber-500 shadow-2xs active:scale-95"
-                >
-                  <i className="fa-solid fa-rotate-left text-xs"></i> 
-                  <span>Ganti Lokasi</span>
-                </button>
-              )}
-            </div>
-
-            {/* JIKA BELUM PILIH DESTINASI */}
-            {(!destination || destination === 'all') && (
-              <div className="space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDestination('tawangmangu');
-                      setSubLocations([]);
-                    }}
-                    className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 flex items-center justify-between group active:scale-95 ${
-                      destination === 'tawangmangu'
-                        ? 'bg-amber-400 text-brand-950 border-amber-500 shadow-md font-black scale-[1.01]'
-                        : 'bg-sand-50 hover:bg-amber-50 hover:border-amber-400 text-sand-900 border-sand-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-10 h-10 rounded-xl bg-brand-900/10 text-brand-900 flex items-center justify-center text-lg shrink-0"><i className="fa-solid fa-mountain-sun"></i></span>
-                      <div>
-                        <strong className="text-sm sm:text-base block leading-tight text-brand-900">
-                          Tawangmangu & Kemuning
-                        </strong>
-                        <span className="text-[11px] block text-sand-600 font-semibold mt-0.5">
-                          Dingin Lereng Lawu • Sekipan, Pancot, Kebun Teh
-                        </span>
-                      </div>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-sand-200 group-hover:bg-amber-400 text-brand-950 flex items-center justify-center text-xs font-black transition">
-                      <i className="fa-solid fa-arrow-right"></i>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDestination('yogyakarta');
-                      setSubLocations([]);
-                    }}
-                    className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 flex items-center justify-between group active:scale-95 ${
-                      destination === 'yogyakarta'
-                        ? 'bg-amber-400 text-brand-950 border-amber-500 shadow-md font-black scale-[1.01]'
-                        : 'bg-sand-50 hover:bg-amber-50 hover:border-amber-400 text-sand-900 border-sand-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-10 h-10 rounded-xl bg-brand-900/10 text-brand-900 flex items-center justify-center text-lg shrink-0"><i className="fa-solid fa-landmark"></i></span>
-                      <div>
-                        <strong className="text-sm sm:text-base block leading-tight text-brand-900">
-                          Yogyakarta & Sleman
-                        </strong>
-                        <span className="text-[11px] block text-sand-600 font-semibold mt-0.5">
-                          Kaliurang & Merapi • Asri, Sejuk & Dekat Kota
-                        </span>
-                      </div>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-sand-200 group-hover:bg-amber-400 text-brand-950 flex items-center justify-center text-xs font-black transition">
-                      <i className="fa-solid fa-arrow-right"></i>
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* JIKA TAWANGMANGU DIPILIH */}
-            {destination === 'tawangmangu' && (
-              <div className="space-y-2 animate-in fade-in">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                  <div className="p-3.5 rounded-2xl border-2 text-left bg-amber-400 text-brand-950 border-amber-500 shadow-sm font-black flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-9 h-9 rounded-xl bg-brand-900/10 text-brand-900 flex items-center justify-center text-base shrink-0"><i className="fa-solid fa-mountain-sun"></i></span>
-                      <div>
-                        <strong className="text-sm sm:text-base block leading-tight">Tawangmangu & Kemuning</strong>
-                        <span className="text-[11px] block text-brand-900 font-semibold">
-                          Destinasi Terpilih (Lereng Lawu)
-                        </span>
-                      </div>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-brand-950 text-amber-300 flex items-center justify-center text-xs font-bold">
-                      <i className="fa-solid fa-check"></i>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchLocationQuery('');
-                      setShowLocationModal(true);
-                    }}
-                    className={`p-3.5 rounded-2xl border-2 text-left transition flex items-center justify-between shadow-xs group ${
-                      subLocations.length > 0 
-                        ? 'border-amber-500 bg-amber-100 text-brand-950 font-black' 
-                        : 'border-dashed border-amber-500 bg-amber-50 hover:bg-amber-100 text-brand-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-9 h-9 rounded-xl bg-amber-400 text-brand-950 flex items-center justify-center text-sm font-bold shadow-2xs group-hover:scale-105 transition-transform border border-amber-500">
-                        <i className="fa-solid fa-map-pin text-sm"></i>
-                      </span>
-                      <div>
-                        <strong className="text-xs sm:text-sm block leading-tight">
-                          Pilih Area Wisata
-                        </strong>
-                        <span className="text-[11px] block text-amber-900 font-semibold">
-                          {subLocations.length > 0 ? subLocations.join(', ') : 'Sekipan, Pancot, Blumbang, Kemuning...'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-brand-950 text-xs font-bold bg-white/70 px-2 py-1 rounded-lg border border-amber-300">
-                      <span>{subLocations.length > 0 ? `${subLocations.length} Dipilih` : 'Pilih'}</span>
-                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
-                    </div>
-                  </button>
-                </div>
-
-                {/* TAMPILAN AREA YANG SUDAH DI-SELECT */}
-                {subLocations.length > 0 && (
-                  <div className="p-3 bg-amber-50/90 rounded-2xl border border-amber-300 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-brand-950 flex items-center gap-1.5">
-                        <i className="fa-solid fa-circle-check text-emerald-600"></i>
-                        <span>Area terpilih ({subLocations.length}):</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSubLocations([])}
-                        className="text-xs text-terracotta-600 hover:text-terracotta-700 hover:underline font-bold"
-                      >
-                        Reset Pilihan Area
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {subLocations.map(areaName => (
-                        <span 
-                          key={areaName}
-                          className="bg-amber-400 text-brand-950 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-xl border border-amber-500 flex items-center gap-2 shadow-2xs"
-                        >
-                          <span className="inline-flex items-center gap-1"><i className="fa-solid fa-location-dot text-[10px]"></i> {areaName}</span>
-                          <button
-                            type="button"
-                            onClick={() => toggleArea(areaName)}
-                            className="w-4 h-4 rounded-full bg-brand-950/20 hover:bg-brand-950 hover:text-amber-300 flex items-center justify-center text-[10px] transition"
-                            title={`Hapus ${areaName}`}
-                          >
-                            <i className="fa-solid fa-xmark"></i>
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* JIKA YOGYAKARTA DIPILIH */}
-            {destination === 'yogyakarta' && (
-              <div className="space-y-2 animate-in fade-in">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                  <div className="p-3.5 rounded-2xl border-2 text-left bg-amber-400 text-brand-950 border-amber-500 shadow-sm font-black flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-9 h-9 rounded-xl bg-brand-900/10 text-brand-900 flex items-center justify-center text-base shrink-0"><i className="fa-solid fa-landmark"></i></span>
-                      <div>
-                        <strong className="text-sm sm:text-base block leading-tight">Yogyakarta & Sleman</strong>
-                        <span className="text-[11px] block text-brand-900 font-semibold">
-                          Destinasi Terpilih (Merapi View & Kota)
-                        </span>
-                      </div>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-brand-950 text-amber-300 flex items-center justify-center text-xs font-bold">
-                      <i className="fa-solid fa-check"></i>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchLocationQuery('');
-                      setShowLocationModal(true);
-                    }}
-                    className={`p-3.5 rounded-2xl border-2 text-left transition flex items-center justify-between shadow-xs group ${
-                      subLocations.length > 0 
-                        ? 'border-amber-500 bg-amber-100 text-brand-950 font-black' 
-                        : 'border-dashed border-amber-500 bg-amber-50 hover:bg-amber-100 text-brand-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-9 h-9 rounded-xl bg-amber-400 text-brand-950 flex items-center justify-center text-sm font-bold shadow-2xs group-hover:scale-105 transition-transform border border-amber-500">
-                        <i className="fa-solid fa-map-pin text-sm"></i>
-                      </span>
-                      <div>
-                        <strong className="text-xs sm:text-sm block leading-tight">
-                          Pilih Area Wisata
-                        </strong>
-                        <span className="text-[11px] block text-amber-900 font-semibold">
-                          {subLocations.length > 0 ? subLocations.join(', ') : 'Kaliurang, Sleman, Malioboro...'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-brand-950 text-xs font-bold bg-white/70 px-2 py-1 rounded-lg border border-amber-300">
-                      <span>{subLocations.length > 0 ? `${subLocations.length} Dipilih` : 'Pilih'}</span>
-                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
-                    </div>
-                  </button>
-                </div>
-
-                {/* TAMPILAN AREA YANG SUDAH DI-SELECT JOGJA */}
-                {subLocations.length > 0 && (
-                  <div className="p-3 bg-amber-50/90 rounded-2xl border border-amber-300 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-brand-950 flex items-center gap-1.5">
-                        <i className="fa-solid fa-circle-check text-emerald-600"></i>
-                        <span>Area terpilih ({subLocations.length}):</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSubLocations([])}
-                        className="text-xs text-terracotta-600 hover:text-terracotta-700 hover:underline font-bold"
-                      >
-                        Reset Pilihan Area
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {subLocations.map(areaName => (
-                        <span 
-                          key={areaName}
-                          className="bg-amber-400 text-brand-950 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-xl border border-amber-500 flex items-center gap-2 shadow-2xs"
-                        >
-                          <span className="inline-flex items-center gap-1"><i className="fa-solid fa-location-dot text-[10px]"></i> {areaName}</span>
-                          <button
-                            type="button"
-                            onClick={() => toggleArea(areaName)}
-                            className="w-4 h-4 rounded-full bg-brand-950/20 hover:bg-brand-950 hover:text-amber-300 flex items-center justify-center text-[10px] transition"
-                            title={`Hapus ${areaName}`}
-                          >
-                            <i className="fa-solid fa-xmark"></i>
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
           {/* STEP 2: TIPE AKOMODASI (HANYA VILLA & GLAMPING) */}
           <div className="space-y-2">
             <label className="text-xs sm:text-sm font-black uppercase tracking-wider text-sand-900 block">
-              <i className="fa-solid fa-house-chimney text-brand-700 mr-1.5"></i> 2. Konsep Akomodasi
+              <i className="fa-solid fa-house-chimney text-brand-700 mr-1.5"></i> 1. Konsep Akomodasi
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -557,10 +282,10 @@ export default function SearchFilterPopupModal({
             </div>
           </div>
 
-          {/* STEP 3: INPUT RANGE KAPASITAS & KAMAR */}
+          {/* STEP 2: INPUT RANGE KAPASITAS & KAMAR */}
           <div className="space-y-2">
             <label className="text-xs sm:text-sm font-black uppercase tracking-wider text-sand-900 block">
-              <i className="fa-solid fa-users text-brand-700 mr-1.5"></i> 3. Tamu & Kamar Tidur (Ketik Bebas Angka)
+              <i className="fa-solid fa-users text-brand-700 mr-1.5"></i> 2. Tamu & Kamar Tidur (Ketik Bebas Angka)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -633,10 +358,10 @@ export default function SearchFilterPopupModal({
             </div>
           </div>
 
-          {/* STEP 4: BUDGET HARGA SEWA */}
+          {/* STEP 3: BUDGET HARGA SEWA */}
           <div className="space-y-2">
             <label className="text-xs sm:text-sm font-black uppercase tracking-wider text-sand-900 block">
-              <i className="fa-solid fa-tag text-brand-700 mr-1.5"></i> 4. Budget Sewa / Malam (Opsional)
+              <i className="fa-solid fa-tag text-brand-700 mr-1.5"></i> 3. Budget Sewa / Malam (Opsional)
             </label>
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <div className="relative">
@@ -669,7 +394,7 @@ export default function SearchFilterPopupModal({
             </div>
           </div>
 
-          {/* STEP 5: FASILITAS */}
+          {/* STEP 4: FASILITAS */}
           <div className="pt-3 border-t border-sand-100 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -736,15 +461,23 @@ export default function SearchFilterPopupModal({
               </button>
             </div>
 
-            {/* TOMBOL UTAMA TERAPKAN FILTER */}
-            <div className="pt-3">
+            {/* TOMBOL UTAMA TERAPKAN FILTER & LEWATI */}
+            <div className="pt-3 flex flex-col sm:flex-row items-center gap-2">
               <button
                 type="submit"
-                className="w-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-300 active:scale-[0.99] text-brand-950 font-black text-sm sm:text-base py-3 sm:py-3.5 px-6 rounded-2xl border-2 border-amber-500 shadow-lg transition-all flex items-center justify-center gap-2.5"
+                className="flex-1 w-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-300 active:scale-[0.99] text-brand-950 font-black text-sm sm:text-base py-3 sm:py-3.5 px-6 rounded-2xl border-2 border-amber-500 shadow-lg transition-all flex items-center justify-center gap-2.5"
               >
                 <i className="fa-solid fa-compass text-sm"></i>
                 <span>Terapkan Filter ({liveCount} Villa Cocok)</span>
                 <i className="fa-solid fa-arrow-right text-xs"></i>
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full sm:w-auto bg-sand-100 hover:bg-sand-200 text-sand-800 font-bold text-xs sm:text-sm py-3 px-5 rounded-2xl border border-sand-300 transition active:scale-95 text-center"
+              >
+                Lewati Filter →
               </button>
             </div>
           </div>

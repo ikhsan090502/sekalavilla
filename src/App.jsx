@@ -60,6 +60,7 @@ export default function App() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [gridCols, setGridCols] = useState(2); // 1 | 2 kolom katalog
+  const [autoOpenFilterModal, setAutoOpenFilterModal] = useState(false);
 
   const [filters, setFilters] = useState({
     propertyType: 'all', // 'all' | 'villa' | 'glamping'
@@ -164,25 +165,10 @@ export default function App() {
     setLoadingVillas(false);
   };
 
-  // Popup memilih lokasi hanya muncul jika pengunjung pertama kali masuk melewati landing page dan lokasi belum dipilih
+  // Popup memilih lokasi lama dinonaktifkan karena alur baru sudah langsung memilih lokasi di Landing Page
   useEffect(() => {
-    // Jika tidak menampilkan landing gateway, lokasi masih 'all', dan user belum melakukan filter kriteria
-    const hasAnyFilter = (filters.subLocations && filters.subLocations.length > 0) ||
-                         (filters.subLocation && filters.subLocation !== '') ||
-                         (filters.capacity > 0) || (filters.bedrooms > 0) ||
-                         (filters.minPrice > 0) || (filters.budget < 5000000) ||
-                         (filters.facilities && filters.facilities.length > 0);
-
-    if (!showLandingGateway && filters.location === 'all' && !hasAnyFilter) {
-      const timer = setTimeout(() => {
-        setLocationModalOpen(true);
-      }, 800);
-      return () => clearTimeout(timer);
-    } else {
-      // Jika sudah ada filter atau lokasi sudah dipilih, jangan buka popup lokasi
-      setLocationModalOpen(false);
-    }
-  }, [showLandingGateway, filters.location, filters.subLocations, filters.subLocation, filters.capacity, filters.bedrooms, filters.minPrice, filters.budget, filters.facilities]);
+    setLocationModalOpen(false);
+  }, [showLandingGateway, filters.location]);
 
   const handleResetFilters = () => {
     setFilters({
@@ -364,39 +350,34 @@ export default function App() {
     return (
       <LandingGateway
         settings={settings}
-        initialFilters={filters}
         villas={villas}
-        onComplete={(chosenFilters) => {
+        regions={regions}
+        onSelectLocation={(chosenLoc) => {
+          handleResetFilters();
           setFilters(prev => ({
             ...prev,
-            location: chosenFilters.location || 'all',
-            subLocation: chosenFilters.subLocation || '',
-            subLocations: chosenFilters.subLocations || (chosenFilters.subLocation ? [chosenFilters.subLocation] : []),
-            capacity: chosenFilters.capacity || 0,
-            maxCapacity: chosenFilters.maxCapacity || 0,
-            bedrooms: chosenFilters.bedrooms || 0,
-            maxBedrooms: chosenFilters.maxBedrooms || 0,
-            propertyType: chosenFilters.propertyType || 'all',
-            minPrice: chosenFilters.minPrice || 0,
-            budget: chosenFilters.maxPrice > 0 ? chosenFilters.maxPrice : 5000000,
-            facilities: chosenFilters.facilities || []
+            location: chosenLoc,
+            subLocation: '',
+            subLocations: []
           }));
           sessionStorage.setItem('SEKALA_ENTERED_GATEWAY', 'true');
           try {
             window.history.pushState({ screen: 'homepage' }, '', window.location.pathname);
           } catch {}
           setShowLandingGateway(false);
+          // Set autoOpenFilterModal agar popup kriteria langsung muncul di halaman utama
+          setAutoOpenFilterModal(true);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onSkip={() => {
-          // Ketika melewati landing page, wajib munculkan popup memilih lokasi
+          // Ketika melewati landing page tanpa memilih lokasi
           handleResetFilters();
           sessionStorage.setItem('SEKALA_ENTERED_GATEWAY', 'true');
           try {
             window.history.pushState({ screen: 'homepage' }, '', window.location.pathname);
           } catch {}
           setShowLandingGateway(false);
-          setLocationModalOpen(true);
+          setAutoOpenFilterModal(true);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
@@ -488,6 +469,7 @@ export default function App() {
           settings={settings}
           villas={villas}
           onOpenGateway={handleOpenLandingGateway}
+          autoOpenFilter={autoOpenFilterModal}
         />
 
         {/* Katalog Villa */}

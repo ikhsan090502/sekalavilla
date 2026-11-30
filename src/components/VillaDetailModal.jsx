@@ -71,10 +71,8 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
     setZoomOpen(true);
   };
 
-  // Label tampilan unit (sembunyikan nama asli jika hideName aktif)
-  const unitDisplayLabel = villa.hideName
-    ? `${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
-    : villa.name;
+  // Label tampilan unit: Selalu sembunyikan nama villa asli, gunakan nomor katalog dan tipe
+  const unitDisplayLabel = `${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} #${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   const handleDirectWA = () => {
     const catNo = villa.catalogNumber ? `[Katalog #${String(villa.catalogNumber).padStart(2, '0')}] ` : '';
@@ -244,9 +242,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
                       #{String(villa.catalogNumber || 1).padStart(2, '0')}
                     </span>
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-brand-900 leading-snug">
-                      {villa.hideName 
-                        ? `${villa.propertyType === 'glamping' ? 'Glamping' : 'Villa'} #${String(villa.catalogNumber || 1).padStart(2, '0')}`
-                        : villa.name}
+                      {unitDisplayLabel}
                     </h3>
                   </div>
                   <span className="flex items-center gap-1 text-xs font-bold text-amber-800 shrink-0 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl">

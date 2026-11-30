@@ -37,9 +37,17 @@ export default function SearchFilter({
   onReset,
   onOpenGateway,
   settings,
-  villas = []
+  villas = [],
+  autoOpenFilter = false
 }) {
-  const [popupModalOpen, setPopupModalOpen] = useState(false);
+  const [popupModalOpen, setPopupModalOpen] = useState(autoOpenFilter);
+
+  // Jika autoOpenFilter berubah menjadi true, buka popup
+  React.useEffect(() => {
+    if (autoOpenFilter) {
+      setPopupModalOpen(true);
+    }
+  }, [autoOpenFilter]);
 
   // Hitung fasilitas terpilih
   const selectedFacilities = filters.facilities || [];
