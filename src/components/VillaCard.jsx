@@ -2,6 +2,8 @@ import React from 'react';
 import { formatRupiah, formatCatalogNumber, getVillaPriceForDate } from '../data/initialData';
 
 export default function VillaCard({ villa, onClick, checkInDate, isLarge = false }) {
+  const [showPriceList, setShowPriceList] = React.useState(false);
+
   const categoryBadge = villa.category || 'Standard';
   const catColor = categoryBadge === 'Budget' 
     ? 'bg-amber-500 text-slate-950' 
@@ -31,7 +33,8 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
         />
         
         <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-          {catNum && (
+          {/* Untuk 1 Baris (isLarge), tampilkan No Katalog di sini. Untuk 2 Baris, dipindah ke area judul */}
+          {isLarge && catNum && (
             <span className="bg-amber-400 text-brand-950 text-xs font-black px-2.5 py-1 rounded-full shadow-md flex items-center gap-1 border border-amber-500 tracking-wide">
               Katalog {catNum}
             </span>
@@ -61,49 +64,140 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
         isLarge ? 'md:col-span-7 md:p-6' : ''
       }`}>
         <div>
-          <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition ${
-            isLarge ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
-          }`}>
-            {villa.hideName ? `${typeLabel} ${catNum || ''}` : villa.name}
-          </h3>
+          {/* Judul Villa & Badge No Katalog (Untuk 2 Baris ditaruh di sini) */}
+          <div className="flex items-start gap-2">
+            {!isLarge && catNum && (
+              <span className="bg-amber-400 text-brand-950 text-xs font-black px-2 py-0.5 rounded-lg border border-amber-500 shadow-2xs shrink-0 mt-0.5">
+                #{String(villa.catalogNumber || 1).padStart(2, '0')}
+              </span>
+            )}
+            <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition flex-1 ${
+              isLarge ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
+            }`}>
+              {villa.hideName ? `${typeLabel} ${catNum || ''}` : villa.name}
+            </h3>
+          </div>
+
           <div className="flex items-center gap-3.5 text-xs sm:text-sm text-sand-800 font-semibold my-2.5">
             <span><i className="fa-solid fa-users text-brand-700 me-1"></i> Max {villa.capacity} Pax</span>
             <span><i className="fa-solid fa-bed text-brand-700 me-1"></i> {villa.bedrooms} Kamar</span>
           </div>
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {(villa.features || []).slice(0, isLarge ? 5 : 3).map((f, i) => (
-              <span key={i} className="bg-sand-100 text-sand-800 text-xs font-semibold px-2.5 py-1 rounded-lg">
-                {f}
-              </span>
-            ))}
-            {(villa.features || []).length > (isLarge ? 5 : 3) && (
-              <span className="text-xs text-sand-800 font-bold px-1.5 py-1">
-                +{(villa.features || []).length - (isLarge ? 5 : 3)}
-              </span>
+
+          {/* FASILITAS:
+              - Jika 2 Baris (isLarge false): Tampilkan CUMAN 1 fasilitas (yang diatur dari CMS / featuredFeature) + badge "+X"
+              - Jika 1 Baris (isLarge true): Tampilkan hingga 5 fasilitas
+          */}
+          <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+            {isLarge ? (
+              <>
+                {(villa.features || []).slice(0, 5).map((f, i) => (
+                  <span key={i} className="bg-sand-100 text-sand-800 text-xs font-semibold px-2.5 py-1 rounded-lg">
+                    {f}
+                  </span>
+                ))}
+                {(villa.features || []).length > 5 && (
+                  <span className="text-xs text-sand-800 font-bold px-1.5 py-1">
+                    +{(villa.features || []).length - 5}
+                  </span>
+                )}
+              </>
+            ) : (
+              (() => {
+                const allFeats = villa.features || [];
+                const primaryFeat = villa.featuredFeature && allFeats.includes(villa.featuredFeature)
+                  ? villa.featuredFeature
+                  : allFeats[0];
+                const remainingCount = primaryFeat ? allFeats.length - 1 : allFeats.length;
+
+                return (
+                  <>
+                    {primaryFeat && (
+                      <span className="bg-sand-100 text-sand-800 text-xs font-bold px-2.5 py-1 rounded-lg border border-sand-200 flex items-center gap-1">
+                        <i className="fa-solid fa-circle-check text-emerald-600 text-[10px]"></i>
+                        <span>{primaryFeat}</span>
+                      </span>
+                    )}
+                    {remainingCount > 0 && (
+                      <span className="bg-amber-100 text-brand-950 text-xs font-black px-2 py-0.5 rounded-lg border border-amber-300 shadow-2xs">
+                        +{remainingCount}
+                      </span>
+                    )}
+                  </>
+                );
+              })()
             )}
           </div>
         </div>
 
         <div className="pt-3.5 border-t border-sand-100 space-y-2.5">
-          {/* TABEL 4 TIER HARGA (WEEKDAY, JUMAT, WEEKEND, MINGGU) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200">
-            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekday' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
-              <span className="text-sand-500 font-bold block">Weekday</span>
-              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekdayPrice)}</strong>
+          {/* TABEL 4 TIER HARGA / DAFTAR HARGA:
+              - Jika 1 Baris (isLarge true): Tampilkan grid 4 kolom langsung
+              - Jika 2 Baris (isLarge false): Tampilkan tombol toggle ringkas "Daftar Harga"
+          */}
+          {isLarge ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200">
+              <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekday' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                <span className="text-sand-500 font-bold block">Weekday</span>
+                <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekdayPrice)}</strong>
+              </div>
+              <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Jumat' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                <span className="text-sand-500 font-bold block">Jumat</span>
+                <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.fridayPrice)}</strong>
+              </div>
+              <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekend' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                <span className="text-sand-500 font-bold block">Weekend</span>
+                <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekendPrice)}</strong>
+              </div>
+              <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Minggu' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                <span className="text-sand-500 font-bold block">Minggu</span>
+                <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.sundayPrice)}</strong>
+              </div>
             </div>
-            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Jumat' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
-              <span className="text-sand-500 font-bold block">Jumat</span>
-              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.fridayPrice)}</strong>
+          ) : (
+            <div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowPriceList(prev => !prev);
+                }}
+                className="w-full text-[11px] font-bold text-brand-900 hover:text-brand-950 bg-sand-50 hover:bg-sand-100 py-1.5 px-2.5 rounded-xl border border-sand-200 transition flex items-center justify-between"
+              >
+                <span className="flex items-center gap-1.5">
+                  <i className="fa-solid fa-tags text-amber-500 text-xs"></i>
+                  <span>Daftar Harga</span>
+                </span>
+                <span className="text-[10px] text-sand-500 font-semibold flex items-center gap-1">
+                  <span>{showPriceList ? 'Tutup' : 'Lihat 4 Tarif'}</span>
+                  <i className={`fa-solid ${showPriceList ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
+                </span>
+              </button>
+
+              {showPriceList && (
+                <div 
+                  onClick={(e) => e.stopPropagation()}
+                  className="grid grid-cols-2 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200 mt-1.5 animate-in fade-in"
+                >
+                  <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekday' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                    <span className="text-sand-500 font-bold block">Weekday</span>
+                    <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekdayPrice)}</strong>
+                  </div>
+                  <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Jumat' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                    <span className="text-sand-500 font-bold block">Jumat</span>
+                    <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.fridayPrice)}</strong>
+                  </div>
+                  <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekend' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                    <span className="text-sand-500 font-bold block">Weekend</span>
+                    <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekendPrice)}</strong>
+                  </div>
+                  <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Minggu' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+                    <span className="text-sand-500 font-bold block">Minggu</span>
+                    <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.sundayPrice)}</strong>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekend' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
-              <span className="text-sand-500 font-bold block">Weekend</span>
-              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekendPrice)}</strong>
-            </div>
-            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Minggu' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
-              <span className="text-sand-500 font-bold block">Minggu</span>
-              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.sundayPrice)}</strong>
-            </div>
-          </div>
+          )}
 
           <div className="flex items-center justify-between gap-2">
             <div>

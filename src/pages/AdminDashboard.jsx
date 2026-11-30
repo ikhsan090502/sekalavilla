@@ -125,6 +125,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     whatsapp: '', // Nomor WA khusus unit jika ada
     imagesText: '',
     features: ['Private Pool'],
+    featuredFeature: '', // Fasilitas utama pilihan yang ditampilkan di kartu 2 baris
     desc: ''
   });
 
@@ -354,6 +355,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       whatsapp: '',
       imagesText: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80',
       features: ['Private Pool', 'View Gunung', 'Karaoke'],
+      featuredFeature: 'Private Pool',
       desc: ''
     });
     setVillaModalOpen(true);
@@ -380,6 +382,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       whatsapp: v.whatsapp || '',
       imagesText: (v.images || [v.image]).join('\n'),
       features: v.features || [],
+      featuredFeature: v.featuredFeature || (v.features && v.features[0]) || '',
       desc: v.desc || ''
     });
     setVillaModalOpen(true);
@@ -424,6 +427,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       image: mainImg,
       images: imgs.length ? imgs : [mainImg],
       features: villaForm.features,
+      featuredFeature: villaForm.featuredFeature || (villaForm.features && villaForm.features[0]) || '',
       desc: villaForm.desc.trim()
     };
 
@@ -1972,6 +1976,29 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                     );
                   })}
                 </div>
+
+                {/* Pilih 1 Fasilitas Utama yang Ditampilkan di Kartu Katalog 2 Baris */}
+                {villaForm.features.length > 0 && (
+                  <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-300">
+                    <label className="block text-xs font-black text-brand-900 mb-1">
+                      ⭐ Fasilitas Utama yang Tampil di Kartu Katalog 2 Baris
+                    </label>
+                    <span className="text-[11px] text-sand-600 block mb-2">
+                      Pilih 1 fasilitas yang paling menarik untuk ditampilkan di kartu (sisanya akan menjadi badge +X):
+                    </span>
+                    <select
+                      value={villaForm.featuredFeature || villaForm.features[0] || ''}
+                      onChange={e => setVillaForm({ ...villaForm, featuredFeature: e.target.value })}
+                      className="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    >
+                      {villaForm.features.map(f => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div>
