@@ -61,7 +61,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
   // Helper: apakah user boleh edit villa ini?
   const canEditVilla = (villa) => {
-    if (!currentUser || currentUser.role === 'superadmin') return true;
+    if (!currentUser || currentUser.role === 'superadmin' || !currentUser.location) return true;
     const loc = (villa.location || '').toLowerCase();
     const userLoc = (currentUser.location || '').toLowerCase();
     return loc.includes(userLoc);
@@ -182,6 +182,26 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [waTemplateVilla, setWaTemplateVilla] = useState(settings.waTemplateVilla || '');
   const [waTemplateAddon, setWaTemplateAddon] = useState(settings.waTemplateAddon || '');
 
+  // Sub-Accounts Management States
+  const [subAccounts, setSubAccounts] = useState(() => {
+    const saved = settings?.subAccounts;
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+    return ADMIN_ACCOUNTS.filter(a => a.role !== 'superadmin').map(a => ({
+      ...a,
+      permissions: ['villas', 'regions']
+    }));
+  });
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState(null);
+  const [accountForm, setAccountForm] = useState({
+    username: '',
+    password: '',
+    name: '',
+    location: 'Tawangmangu',
+    emoji: '👤',
+    permissions: ['villas', 'regions']
+  });
+
   const triggerToast = (msg) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(''), 3000);
@@ -189,7 +209,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    const account = ADMIN_ACCOUNTS.find(
+    const allAccounts = [ADMIN_ACCOUNTS[0], ...subAccounts];
+    const account = allAccounts.find(
       a => a.username === username.trim() && a.password === password
     );
     if (account) {
@@ -198,10 +219,123 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       setCurrentUser(account);
       setIsLoggedIn(true);
       setLoginError(false);
+      // Set default active tab sesuai hak akses
+      if (account.role !== 'superadmin') {
+        const perms = Array.isArray(account.permissions) && account.permissions.length > 0
+          ? account.permissions
+          : ['villas', 'regions'];
+        setActiveTab(perms[0]);
+      } else {
+        setActiveTab('villas');
+      }
       triggerToast(`Selamat datang, ${account.name}! ${account.emoji}`);
     } else {
       setLoginError(true);
     }
+  };
+
+  // SUB-ACCOUNT HANDLERS
+  const handleOpenAddAccount = () => {
+    setEditingAccount(null);
+    setAccountForm({
+      username: '',
+      password: '',
+      name: '',
+      location: regions[0]?.name?.split(' ')[0] || 'Tawangmangu',
+      emoji: '👤',
+      permissions: ['villas', 'regions']
+    });
+    setAccountModalOpen(true);
+  };
+
+  const handleOpenEditAccount = (acc) => {
+    setEditingAccount(acc);
+    setAccountForm({
+      username: acc.username || '',
+      password: acc.password || '',
+      name: acc.name || '',
+      location: acc.location || 'all',
+      emoji: acc.emoji || '👤',
+      permissions: Array.isArray(acc.permissions) ? acc.permissions : ['villas', 'regions']
+    });
+    setAccountModalOpen(true);
+  };
+
+  const toggleAccountPermission = (permId) => {
+    setAccountForm(prev => {
+      const exists = prev.permissions.includes(permId);
+      return {
+        ...prev,
+        permissions: exists
+          ? prev.permissions.filter(p => p !== permId)
+          : [...prev.permissions, permId]
+      };
+    });
+  };
+
+  const handleSaveAccount = async (e) => {
+    e.preventDefault();
+    const uname = accountForm.username.trim().toLowerCase();
+    if (!uname || !accountForm.password || !accountForm.name.trim()) {
+      triggerToast('⚠️ Username, password, dan nama wajib diisi!');
+      return;
+    }
+    if (uname === 'admin') {
+      triggerToast('⚠️ Username "admin" khusus untuk Super Admin!');
+      return;
+    }
+    if (accountForm.permissions.length === 0) {
+      triggerToast('⚠️ Pilih minimal 1 menu yang bisa dikelola!');
+      return;
+    }
+
+    const newAcc = {
+      id: editingAccount?.id || ('sub-' + Date.now()),
+      username: uname,
+      password: accountForm.password,
+      role: 'subadmin',
+      name: accountForm.name.trim(),
+      location: accountForm.location === 'all' ? null : accountForm.location,
+      emoji: accountForm.emoji || '👤',
+      permissions: accountForm.permissions
+    };
+
+    let updated;
+    if (editingAccount) {
+      updated = subAccounts.map(a => a.username === editingAccount.username ? newAcc : a);
+    } else {
+      if (subAccounts.some(a => a.username === uname)) {
+        triggerToast('⚠️ Username sudah digunakan!');
+        return;
+      }
+      updated = [...subAccounts, newAcc];
+    }
+
+    setSubAccounts(updated);
+    const updatedSettings = { ...settings, subAccounts: updated };
+    setSettings(updatedSettings);
+    storage.saveSettings(updatedSettings);
+    await villaApi.saveSettings(updatedSettings);
+    setAccountModalOpen(false);
+    triggerToast(`✅ Sub-akun "${newAcc.name}" berhasil disimpan!`);
+  };
+
+  const handleDeleteAccount = (acc) => {
+    setDeleteConfirmData({
+      type: 'account',
+      title: 'Hapus Sub-Akun Admin?',
+      desc: `Akun "${acc.name}" (@${acc.username}) tidak akan bisa login lagi ke dashboard.`,
+      onConfirm: async () => {
+        const updated = subAccounts.filter(a => a.username !== acc.username);
+        setSubAccounts(updated);
+        const updatedSettings = { ...settings, subAccounts: updated };
+        setSettings(updatedSettings);
+        storage.saveSettings(updatedSettings);
+        await villaApi.saveSettings(updatedSettings);
+        triggerToast(`✅ Sub-akun "${acc.name}" dihapus.`);
+        setDeleteConfirmData(null);
+      }
+    });
   };
 
   const handleLogout = () => {
@@ -832,17 +966,23 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     );
   }
 
-  // TABS CONFIGURATION — sub-admin hanya lihat tab katalog & daerah
+  // TABS CONFIGURATION — sub-admin sesuai permissions yang diberikan
   const ALL_TABS = [
     { id: 'villas', label: 'Katalog Unit Akomodasi', icon: 'fa-house-chimney-window', superOnly: false },
     { id: 'regions', label: 'Kelola Daerah & Tipe', icon: 'fa-map-location-dot', superOnly: false },
-    { id: 'articles', label: 'Kelola Artikel & Halaman', icon: 'fa-newspaper', superOnly: true },
-    { id: 'banners', label: 'Banner Iklan Slider', icon: 'fa-image', superOnly: true },
-    { id: 'promo', label: 'Pengaturan Popup Promo', icon: 'fa-tags', superOnly: true },
-    { id: 'whatsapp', label: 'Nomor WhatsApp & Template', icon: 'fa-whatsapp', brand: true, superOnly: true },
+    { id: 'articles', label: 'Kelola Artikel & Halaman', icon: 'fa-newspaper', superOnly: false },
+    { id: 'banners', label: 'Banner Iklan Slider', icon: 'fa-image', superOnly: false },
+    { id: 'promo', label: 'Pengaturan Popup Promo', icon: 'fa-tags', superOnly: false },
+    { id: 'whatsapp', label: 'Nomor WhatsApp & Template', icon: 'fa-whatsapp', brand: true, superOnly: false },
+    { id: 'accounts', label: 'Kelola Sub-Akun Admin', icon: 'fa-users-gear', superOnly: true },
     { id: 'api', label: 'Koneksi REST API VPS', icon: 'fa-code', superOnly: true },
   ];
-  const tabs = ALL_TABS.filter(t => isSuperAdmin || !t.superOnly);
+  const tabs = ALL_TABS.filter(t => {
+    if (isSuperAdmin) return true;
+    if (t.superOnly) return false;
+    const perms = Array.isArray(currentUser?.permissions) ? currentUser.permissions : ['villas', 'regions'];
+    return perms.includes(t.id);
+  });
 
   return (
     <div className="min-h-screen bg-sand-100 flex flex-col md:flex-row">
@@ -1906,6 +2046,122 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
         {/* ========================================================= */}
         {/* TAB 5: REST API VPS INTEGRATION INFO                     */}
         {/* ========================================================= */}
+        {/* ========================================================= */}
+        {/* TAB: KELOLA SUB-AKUN ADMIN & BATASAN AKSES                */}
+        {/* ========================================================= */}
+        {activeTab === 'accounts' && isSuperAdmin && (
+          <div className="space-y-6">
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-sand-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="bg-brand-100 text-brand-900 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-1">
+                  Super Admin Control
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-brand-900">
+                  Kelola Sub-Akun Admin
+                </h2>
+                <p className="text-xs text-sand-800 mt-1">
+                  Buat akun admin cabang atau tim, atur batasan lokasi daerah, dan tentukan menu apa saja yang boleh dikelola.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddAccount}
+                className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 shrink-0 self-start sm:self-center"
+              >
+                <i className="fa-solid fa-user-plus"></i>
+                <span>Buat Sub-Akun Baru</span>
+              </button>
+            </div>
+
+            {/* Daftar Akun */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Super Admin Card */}
+              <div className="bg-gradient-to-br from-brand-900 to-slate-900 text-white rounded-3xl p-5 shadow-md border border-brand-800 flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl shadow">
+                      🛡️
+                    </div>
+                    <div>
+                      <h3 className="font-serif font-bold text-base text-white">Super Admin</h3>
+                      <span className="text-xs text-amber-300 font-mono">@admin</span>
+                    </div>
+                  </div>
+                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                    Akses Penuh
+                  </span>
+                </div>
+                <p className="text-xs text-sand-300 leading-relaxed">
+                  Pemilik utama sistem. Memiliki akses penuh ke seluruh lokasi, katalog, artikel, banner, pengaturan WhatsApp, dan manajemen sub-akun.
+                </p>
+              </div>
+
+              {/* Sub-Admin Cards */}
+              {subAccounts.map(acc => {
+                const perms = Array.isArray(acc.permissions) ? acc.permissions : ['villas', 'regions'];
+                const permLabels = {
+                  villas: 'Katalog Unit',
+                  regions: 'Daerah & Tipe',
+                  articles: 'Artikel',
+                  banners: 'Banner',
+                  promo: 'Popup Promo',
+                  whatsapp: 'WhatsApp'
+                };
+                return (
+                  <div key={acc.username} className="bg-white rounded-3xl p-5 shadow-sm border border-sand-200 flex flex-col justify-between gap-4">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-2xl bg-sand-100 border border-sand-200 flex items-center justify-center text-xl">
+                            {acc.emoji || '👤'}
+                          </div>
+                          <div>
+                            <h3 className="font-serif font-bold text-base text-brand-900">{acc.name}</h3>
+                            <span className="text-xs text-sand-500 font-mono">@{acc.username}</span>
+                          </div>
+                        </div>
+                        <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                          {acc.location ? `📍 ${acc.location}` : '🌍 Semua Lokasi'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-sand-500 block mb-1.5">
+                          Menu yang Dikelola:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {perms.map(p => (
+                            <span key={p} className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-lg">
+                              ✓ {permLabels[p] || p}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-sand-100 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditAccount(acc)}
+                        className="bg-sand-100 hover:bg-sand-200 text-brand-900 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-pen-to-square text-[11px]"></i> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAccount(acc)}
+                        className="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-trash text-[11px]"></i> Hapus
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'api' && (
           <div className="space-y-6">
             <div className="bg-white p-5 sm:p-6 rounded-3xl border border-sand-200 shadow-sm">
@@ -3085,6 +3341,174 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                 <span>Ya, Hapus Unit</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL FORM BUAT / EDIT SUB-AKUN ADMIN                     */}
+      {/* ========================================================= */}
+      {accountModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setAccountModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sand-200 max-h-[92vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-sand-100">
+              <h3 className="font-serif font-bold text-lg text-brand-900">
+                {editingAccount ? 'Edit Sub-Akun Admin' : 'Buat Sub-Akun Admin Baru'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-sand-100 text-sand-800 hover:bg-sand-200 flex items-center justify-center transition"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAccount} className="space-y-4">
+              <div className="grid grid-cols-4 gap-3">
+                <div className="col-span-3">
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Nama Lengkap / Jabatan *</label>
+                  <input
+                    type="text"
+                    required
+                    value={accountForm.name}
+                    onChange={e => setAccountForm({ ...accountForm, name: e.target.value })}
+                    placeholder="Contoh: Admin Cabang Jogja"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Ikon</label>
+                  <select
+                    value={accountForm.emoji}
+                    onChange={e => setAccountForm({ ...accountForm, emoji: e.target.value })}
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-2 py-2 text-sm text-center"
+                  >
+                    <option value="👤">👤</option>
+                    <option value="🏔️">🏔️</option>
+                    <option value="🏛️">🏛️</option>
+                    <option value="🏡">🏡</option>
+                    <option value="⭐">⭐</option>
+                    <option value="🧑‍💼">🧑‍💼</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Username Login *</label>
+                  <input
+                    type="text"
+                    required
+                    disabled={Boolean(editingAccount)}
+                    value={accountForm.username}
+                    onChange={e => setAccountForm({ ...accountForm, username: e.target.value.toLowerCase().replace(/\s+/g, '') })}
+                    placeholder="contoh: admin.jogja"
+                    className={`w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-mono font-bold ${editingAccount ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Password *</label>
+                  <input
+                    type="text"
+                    required
+                    value={accountForm.password}
+                    onChange={e => setAccountForm({ ...accountForm, password: e.target.value })}
+                    placeholder="Minimal 6 karakter"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Batasan Lokasi */}
+              <div>
+                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">
+                  📍 Batasan Lokasi Daerah yang Dikelola *
+                </label>
+                <select
+                  value={accountForm.location || 'all'}
+                  onChange={e => setAccountForm({ ...accountForm, location: e.target.value })}
+                  className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                >
+                  <option value="all">🌍 Semua Lokasi (Bebas semua daerah)</option>
+                  <option value="Tawangmangu">🏔️ Hanya Tawangmangu</option>
+                  <option value="Yogyakarta">🏛️ Hanya Yogyakarta</option>
+                  {regions
+                    .filter(r => !['tawangmangu', 'yogyakarta', 'jogja'].some(k => r.name.toLowerCase().includes(k)))
+                    .map(r => (
+                      <option key={r.id} value={r.name}>📍 Hanya {r.name}</option>
+                    ))}
+                </select>
+                <p className="text-[10px] text-sand-500 mt-1">
+                  Sub-admin hanya bisa menambah/mengedit/menghapus unit villa & artikel di lokasi yang dipilih.
+                </p>
+              </div>
+
+              {/* Batasan Menu / Apa yang Dikelola */}
+              <div className="bg-sand-50 p-4 rounded-2xl border border-sand-200 space-y-2.5">
+                <label className="block text-xs font-bold uppercase text-brand-900">
+                  🔐 Hak Akses Menu (Apa yang Bisa Dikelola):
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { id: 'villas', label: 'Katalog Unit Villa', icon: 'fa-house-chimney-window', desc: 'Tambah/edit/hapus unit' },
+                    { id: 'regions', label: 'Daerah & Tipe', icon: 'fa-map-location-dot', desc: 'Atur daerah & foto' },
+                    { id: 'articles', label: 'Artikel & Halaman', icon: 'fa-newspaper', desc: 'Tulis & edit artikel' },
+                    { id: 'banners', label: 'Banner Slider', icon: 'fa-image', desc: 'Ubah banner promo atas' },
+                    { id: 'promo', label: 'Popup Promo', icon: 'fa-tags', desc: 'Atur popup diskon' },
+                    { id: 'whatsapp', label: 'WhatsApp & Template', icon: 'fa-whatsapp', desc: 'Ubah nomor & pesan WA' },
+                  ].map(perm => {
+                    const checked = accountForm.permissions.includes(perm.id);
+                    return (
+                      <label
+                        key={perm.id}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                          checked
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                            : 'bg-white border-sand-200 text-sand-700 hover:bg-sand-100'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleAccountPermission(perm.id)}
+                          className="mt-0.5 rounded text-emerald-700"
+                        />
+                        <div className="leading-tight">
+                          <span className="text-xs font-bold block">
+                            <i className={`fa-solid ${perm.icon} mr-1 text-brand-700`}></i>
+                            {perm.label}
+                          </span>
+                          <span className="text-[10px] text-sand-500">{perm.desc}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-sand-100">
+                <button
+                  type="button"
+                  onClick={() => setAccountModalOpen(false)}
+                  className="bg-sand-200 text-sand-800 font-bold text-xs px-4 py-2.5 rounded-xl hover:bg-sand-300 transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-bold text-xs px-6 py-2.5 rounded-xl shadow transition"
+                >
+                  Simpan Sub-Akun
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
