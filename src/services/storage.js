@@ -26,11 +26,18 @@ export const storage = {
       if (!raw) return DEFAULT_VILLAS;
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_VILLAS;
-      // Sinkronkan features terbaru dari DEFAULT_VILLAS jika unit default
+      // Sinkronkan features & originalName dari DEFAULT_VILLAS agar pencarian nama asli tetap bisa
       return parsed.map(v => {
         const def = DEFAULT_VILLAS.find(d => d.id === v.id);
-        if (def && (!v.features || v.features.length < def.features.length)) {
-          return { ...v, features: def.features };
+        if (def) {
+          const patch = {};
+          // Selalu simpan nama asli DEFAULT sebagai originalName (untuk pencarian tersembunyi)
+          if (def.name) patch.originalName = def.name;
+          // Sinkronkan features jika dari default dan lebih sedikit
+          if (!v.features || v.features.length < def.features.length) {
+            patch.features = def.features;
+          }
+          return Object.keys(patch).length > 0 ? { ...v, ...patch } : v;
         }
         return v;
       });

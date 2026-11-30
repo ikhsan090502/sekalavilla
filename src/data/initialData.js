@@ -532,6 +532,8 @@ export function matchVillaSearch(v, rawQuery) {
   const q = rawQuery.toLowerCase().trim();
 
   const name = (v.name || '').toLowerCase();
+  // originalName = nama asli DEFAULT_VILLAS (selalu bisa dicari meski hideName = true)
+  const originalName = (v.originalName || '').toLowerCase();
   const desc = (v.desc || '').toLowerCase();
   const loc = (v.location || '').toLowerCase();
   const subLoc = (v.subLocation || '').toLowerCase();
@@ -571,8 +573,8 @@ export function matchVillaSearch(v, rawQuery) {
     return false;
   }
 
-  // 2. Cek apakah query persis substring dari Nama Villa, Sub-lokasi, Lokasi, atau Badge
-  if (name.includes(q) || subLoc.includes(q) || loc.includes(q) || badge.includes(q)) {
+  // 2. Cek apakah query persis substring dari Nama Villa, Nama Asli, Sub-lokasi, Lokasi, atau Badge
+  if (name.includes(q) || originalName.includes(q) || subLoc.includes(q) || loc.includes(q) || badge.includes(q)) {
     return true;
   }
 
@@ -615,6 +617,7 @@ export function matchVillaSearch(v, rawQuery) {
       const allNonNumMatch = nonNumberWords.every(word => {
         return (
           name.includes(word) ||
+          originalName.includes(word) ||
           subLoc.includes(word) ||
           loc.includes(word) ||
           badge.includes(word) ||
