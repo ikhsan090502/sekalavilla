@@ -483,7 +483,7 @@ export default function App() {
 
         {/* Katalog Villa */}
         <section id="katalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-3">
             <div>
               <span className="text-terracotta-600 font-bold text-[10px] uppercase tracking-widest block">
                 Rekomendasi Terverifikasi
@@ -493,48 +493,67 @@ export default function App() {
               </h2>
             </div>
             
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Toggle Grid Layout */}
-              <div className="flex items-center bg-sand-100 rounded-xl p-0.5 border border-sand-200">
-                <button
-                  onClick={() => setGridCols(1)}
-                  title="1 kolom"
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${gridCols === 1 ? 'bg-brand-900 text-amber-300 shadow' : 'text-sand-600 hover:text-sand-900'}`}
-                >
-                  <i className="fa-solid fa-list"></i>
-                </button>
-                <button
-                  onClick={() => setGridCols(2)}
-                  title="2 kolom"
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${gridCols === 2 ? 'bg-brand-900 text-amber-300 shadow' : 'text-sand-600 hover:text-sand-900'}`}
-                >
-                  <i className="fa-solid fa-table-columns"></i>
-                </button>
-              </div>
-
-              {/* Cari by Nama / No. Katalog */}
-              <div className="relative">
-                <i className="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-sand-400 text-xs pointer-events-none"></i>
-                <input
-                  type="text"
-                  value={filters.search}
-                  onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                  placeholder="Cari no. villa / nama (misal: 3)..."
-                  className="pl-7 pr-7 py-1.5 text-xs font-medium rounded-xl border border-sand-300 bg-white text-sand-900 placeholder-sand-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-300 w-44 sm:w-56"
-                />
-                {filters.search && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {/* Toggle Grid Layout (1 Baris Besar / 2 Baris Ringkas) */}
+                <div className="flex items-center bg-sand-100 rounded-xl p-1 border border-sand-200 shrink-0">
                   <button
-                    onClick={() => setFilters(prev => ({ ...prev, search: '' }))}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sand-400 hover:text-sand-700"
+                    onClick={() => setGridCols(1)}
+                    title="Tampilan 1 Baris (Besar)"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                      gridCols === 1 
+                        ? 'bg-brand-900 text-amber-300 shadow' 
+                        : 'text-sand-600 hover:text-sand-900'
+                    }`}
                   >
-                    <i className="fa-solid fa-xmark text-xs"></i>
+                    <i className="fa-solid fa-square text-xs"></i>
+                    <span className="text-[11px] font-extrabold">1 Baris (Besar)</span>
                   </button>
-                )}
+                  <button
+                    onClick={() => setGridCols(2)}
+                    title="Tampilan 2 Baris (Ringkas)"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                      gridCols === 2 
+                        ? 'bg-brand-900 text-amber-300 shadow' 
+                        : 'text-sand-600 hover:text-sand-900'
+                    }`}
+                  >
+                    <i className="fa-solid fa-table-cells text-xs"></i>
+                    <span className="text-[11px] font-extrabold">2 Baris</span>
+                  </button>
+                </div>
+
+                {/* Badge Ditemukan Unit (Muncul di kanan toggle pada layar besar) */}
+                <span className="hidden lg:inline-flex text-xs font-black bg-amber-400 text-brand-950 border-2 border-amber-500 px-3 py-1.5 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
+                  {displayVillas.length} Unit
+                </span>
               </div>
 
-              <span className="text-xs font-black bg-amber-400 text-brand-950 border-2 border-amber-500 px-3.5 py-1.5 rounded-xl shadow-xs">
-                Ditemukan <strong className="text-brand-950 font-black text-sm">{displayVillas.length}</strong> Unit Villa
-              </span>
+              {/* Cari by Nama / No. Katalog (Lebih Besar & Panjang ke Kanan di Mobile) */}
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-64 md:w-72">
+                  <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-sand-500 text-xs sm:text-sm pointer-events-none"></i>
+                  <input
+                    type="text"
+                    value={filters.search}
+                    onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                    placeholder="Cari no. villa / nama (misal: 3, villa no 3)..."
+                    className="w-full pl-9 pr-8 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-xl border border-sand-300 bg-white text-sand-900 placeholder-sand-400 shadow-xs focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-300/40"
+                  />
+                  {filters.search && (
+                    <button
+                      onClick={() => setFilters(prev => ({ ...prev, search: '' }))}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sand-400 hover:text-sand-700 w-5 h-5 flex items-center justify-center rounded-full hover:bg-sand-100"
+                    >
+                      <i className="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                  )}
+                </div>
+
+                <span className="lg:hidden text-xs font-black bg-amber-400 text-brand-950 border border-amber-500 px-2.5 py-2.5 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
+                  {displayVillas.length} Unit
+                </span>
+              </div>
             </div>
           </div>
 
@@ -601,6 +620,7 @@ export default function App() {
                   key={item.id} 
                   villa={item} 
                   checkInDate={filters.checkInDate}
+                  isLarge={gridCols === 1}
                   onClick={() => setSelectedVilla(item)} 
                 />
               ))}

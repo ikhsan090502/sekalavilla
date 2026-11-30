@@ -423,10 +423,10 @@ export default function SearchFilter({
             </div>
           </div>
 
-          {/* TAB TIPE AKOMODASI: SEMUA / VILLA / GLAMPING (WARNA KUNING CERAH AKTIF) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {PROPERTY_TYPES.map(pt => {
-              const active = (filters.propertyType || 'all') === pt.id;
+          {/* TAB TIPE AKOMODASI: VILLA & GLAMPING (WARNA KUNING CERAH AKTIF) */}
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            {PROPERTY_TYPES.filter(pt => pt.id !== 'all').map(pt => {
+              const active = (filters.propertyType || 'villa') === pt.id;
               return (
                 <button
                   key={pt.id}

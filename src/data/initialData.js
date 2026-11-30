@@ -540,8 +540,9 @@ export function matchVillaSearch(v, rawQuery) {
   const catNum = v.catalogNumber !== undefined && v.catalogNumber !== null ? parseInt(v.catalogNumber, 10) : null;
 
   // 1. Ekstrak apakah query adalah pencarian nomor unit murni
-  // Pola seperti: "3", "03", "#3", "#03", "villa 3", "villa no 3", "villa no. 3", "villa nomor 3", "no 3", "no. 3", "v3", "unit 3"
+  // Pola seperti: "3", "03", "#3", "#03", "katalog no 3", "nomor 3", "no 3", "villa no 3", "katalog 3", "unit 3"
   const cleanedQueryForNum = q
+    .replace(/katalog/gi, '')
     .replace(/villa/gi, '')
     .replace(/glamping/gi, '')
     .replace(/homestay/gi, '')
@@ -597,7 +598,7 @@ export function matchVillaSearch(v, rawQuery) {
       const wClean = w.replace(/#/g, '').replace(/no\./gi, '').replace(/no/gi, '').replace(/^v/i, '').trim();
       if (wClean !== '' && /^\d+$/.test(wClean)) {
         targetNumInWords = parseInt(wClean, 10);
-      } else if (!['villa', 'glamping', 'unit', 'no', 'nomor', 'di'].includes(w)) {
+      } else if (!['katalog', 'villa', 'glamping', 'unit', 'no', 'nomor', 'di'].includes(w)) {
         nonNumberWords.push(w);
       }
     }

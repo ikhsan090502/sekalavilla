@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatRupiah, formatCatalogNumber, getVillaPriceForDate } from '../data/initialData';
 
-export default function VillaCard({ villa, onClick, checkInDate }) {
+export default function VillaCard({ villa, onClick, checkInDate, isLarge = false }) {
   const categoryBadge = villa.category || 'Standard';
   const catColor = categoryBadge === 'Budget' 
     ? 'bg-amber-500 text-slate-950' 
@@ -17,9 +17,13 @@ export default function VillaCard({ villa, onClick, checkInDate }) {
   return (
     <div 
       onClick={onClick}
-      className="bg-white rounded-3xl overflow-hidden border border-sand-200 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer group"
+      className={`bg-white rounded-3xl overflow-hidden border border-sand-200 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col cursor-pointer group ${
+        isLarge ? 'md:grid md:grid-cols-12 md:items-stretch' : ''
+      }`}
     >
-      <div className="relative h-56 overflow-hidden bg-sand-200">
+      <div className={`relative overflow-hidden bg-sand-200 ${
+        isLarge ? 'h-64 sm:h-72 md:h-full md:col-span-5' : 'h-56'
+      }`}>
         <img 
           src={villa.image || (villa.images && villa.images[0])} 
           alt={villa.name} 
@@ -53,9 +57,13 @@ export default function VillaCard({ villa, onClick, checkInDate }) {
         </span>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+      <div className={`p-5 flex-1 flex flex-col justify-between space-y-4 ${
+        isLarge ? 'md:col-span-7 md:p-6' : ''
+      }`}>
         <div>
-          <h3 className="font-serif text-lg sm:text-xl font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition">
+          <h3 className={`font-serif font-bold text-brand-900 leading-snug group-hover:text-brand-700 transition ${
+            isLarge ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
+          }`}>
             {villa.hideName ? `${typeLabel} ${catNum || ''}` : villa.name}
           </h3>
           <div className="flex items-center gap-3.5 text-xs sm:text-sm text-sand-800 font-semibold my-2.5">
@@ -63,14 +71,14 @@ export default function VillaCard({ villa, onClick, checkInDate }) {
             <span><i className="fa-solid fa-bed text-brand-700 me-1"></i> {villa.bedrooms} Kamar</span>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {(villa.features || []).slice(0, 3).map((f, i) => (
+            {(villa.features || []).slice(0, isLarge ? 5 : 3).map((f, i) => (
               <span key={i} className="bg-sand-100 text-sand-800 text-xs font-semibold px-2.5 py-1 rounded-lg">
                 {f}
               </span>
             ))}
-            {(villa.features || []).length > 3 && (
+            {(villa.features || []).length > (isLarge ? 5 : 3) && (
               <span className="text-xs text-sand-800 font-bold px-1.5 py-1">
-                +{(villa.features || []).length - 3}
+                +{(villa.features || []).length - (isLarge ? 5 : 3)}
               </span>
             )}
           </div>
