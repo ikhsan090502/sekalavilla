@@ -219,7 +219,7 @@ export default function SearchFilterPopupModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 pt-20 sm:pt-6 pb-24 sm:pb-6 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 pt-8 sm:pt-6 pb-24 sm:pb-6 overflow-y-auto animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}

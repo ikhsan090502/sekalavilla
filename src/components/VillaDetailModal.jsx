@@ -112,7 +112,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
       {/* MODAL UTAMA DETAIL VILLA                                  */}
       {/* ========================================================= */}
       <div 
-        className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 pt-16 sm:pt-4 overflow-hidden animate-in fade-in duration-200"
+        className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-200"
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <div className="bg-white shadow-2xl border border-sand-200 relative w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl h-[92dvh] sm:h-[88vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
@@ -124,7 +124,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
           <button 
             onClick={onClose}
             aria-label="Tutup Detail"
-            className="absolute top-3 right-3 z-40 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-slate-950 text-white flex items-center justify-center font-bold backdrop-blur transition shadow-lg border border-white/20 active:scale-95"
+            className="absolute top-3.5 right-3.5 z-40 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-slate-950 text-white flex items-center justify-center font-bold backdrop-blur transition shadow-lg border border-white/20 active:scale-95 cursor-pointer"
           >
             <i className="fa-solid fa-xmark text-lg"></i>
           </button>
