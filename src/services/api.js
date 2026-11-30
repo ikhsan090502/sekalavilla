@@ -159,5 +159,133 @@ export const villaApi = {
       }
     }
     return storage.getSettings();
-  }
+  },
+
+  // =========================================================================
+  // SAVE / UPDATE ke database (CMS Admin)
+  // =========================================================================
+
+  async saveVilla(villaData, isNew = false) {
+    // Selalu simpan ke localStorage sebagai cache
+    const all = storage.getVillas();
+    const updated = isNew
+      ? [villaData, ...all.filter(v => v.id !== villaData.id)]
+      : all.map(v => v.id === villaData.id ? villaData : v);
+    storage.saveVillas(updated);
+
+    // Kirim ke API jika tersedia
+    if (this.isConfigured()) {
+      try {
+        const method = isNew ? 'POST' : 'PUT';
+        const url = isNew
+          ? `${API_BASE_URL}/villas`
+          : `${API_BASE_URL}/villas?id=${villaData.id}`;
+        const res = await fetch(url, {
+          method,
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify(villaData),
+        });
+        if (!res.ok) console.warn('⚠️ Gagal simpan villa ke API:', await res.text());
+      } catch (err) {
+        console.warn('⚠️ Gagal simpan villa ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async deleteVilla(id) {
+    const all = storage.getVillas();
+    const updated = all.filter(v => v.id !== id);
+    storage.saveVillas(updated);
+
+    if (this.isConfigured()) {
+      try {
+        await fetch(`${API_BASE_URL}/villas?id=${id}`, {
+          method: 'DELETE',
+          headers: DEFAULT_HEADERS,
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal hapus villa dari API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async saveSettings(settingsObj) {
+    // Simpan ke localStorage
+    storage.saveSettings(settingsObj);
+
+    // Kirim ke API
+    if (this.isConfigured()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/settings`, {
+          method: 'POST',
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify(settingsObj),
+        });
+        if (!res.ok) console.warn('⚠️ Gagal simpan settings ke API:', await res.text());
+      } catch (err) {
+        console.warn('⚠️ Gagal simpan settings ke API:', err.message);
+      }
+    }
+    return settingsObj;
+  },
+
+  async saveArticle(article, isNew = false) {
+    const all = storage.getArticles ? storage.getArticles() : [];
+    const updated = isNew
+      ? [article, ...all.filter(a => a.id !== article.id)]
+      : all.map(a => a.id === article.id ? article : a);
+    if (storage.saveArticles) storage.saveArticles(updated);
+
+    if (this.isConfigured()) {
+      try {
+        const method = isNew ? 'POST' : 'PUT';
+        const url = isNew
+          ? `${API_BASE_URL}/articles`
+          : `${API_BASE_URL}/articles?id=${article.id}`;
+        await fetch(url, {
+          method,
+          headers: DEFAULT_HEADERS,
+          body: JSON.stringify(article),
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal simpan artikel ke API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async deleteArticle(id) {
+    const all = storage.getArticles ? storage.getArticles() : [];
+    const updated = all.filter(a => a.id !== id);
+    if (storage.saveArticles) storage.saveArticles(updated);
+
+    if (this.isConfigured()) {
+      try {
+        await fetch(`${API_BASE_URL}/articles?id=${id}`, {
+          method: 'DELETE',
+          headers: DEFAULT_HEADERS,
+        });
+      } catch (err) {
+        console.warn('⚠️ Gagal hapus artikel dari API:', err.message);
+      }
+    }
+    return updated;
+  },
+
+  async getArticles() {
+    if (this.isConfigured()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/articles`, { headers: DEFAULT_HEADERS });
+        if (res.ok) {
+          const json = await res.json();
+          return Array.isArray(json) ? json : (json.data || []);
+        }
+      } catch (err) {
+        console.warn('⚠️ Gagal fetch artikel dari API:', err.message);
+      }
+    }
+    return storage.getArticles ? storage.getArticles() : [];
+  },
 };

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { storage } from '../services/storage';
+import { villaApi } from '../services/api';
 import { formatRupiah, DEFAULT_BANNERS, DEFAULT_VILLAS, DEFAULT_SETTINGS } from '../data/initialData';
 import { scrapeGoogleMaps } from '../services/scraper';
 
@@ -440,9 +441,11 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
     setVillas(updated);
     storage.saveVillas(updated);
+    // Simpan ke MySQL via API
+    villaApi.saveVilla(itemData, !editingVilla);
     onDataChanged();
     setVillaModalOpen(false);
-    triggerToast('Data unit berhasil disimpan!');
+    triggerToast('Data unit berhasil disimpan! ✅');
   };
 
   const confirmDeleteVilla = (v) => {
@@ -451,6 +454,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     const updated = villas.filter(item => item.id !== v.id);
     setVillas(updated);
     storage.saveVillas(updated);
+    // Hapus dari MySQL via API
+    villaApi.deleteVilla(v.id);
     onDataChanged();
     setDeleteConfirmVilla(null);
     triggerToast(`Unit "${v.name}" berhasil dihapus. Nomor katalog #${String(catNum).padStart(2, '0')} kini kosong/tersedia.`);
@@ -502,6 +507,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     };
     setSettings(updated);
     storage.saveSettings(updated);
+    // Simpan ke MySQL
+    villaApi.saveSettings(updated);
     onDataChanged();
     triggerToast('Pengaturan popup promo berhasil disimpan!');
   };
@@ -523,8 +530,10 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     };
     setSettings(updated);
     storage.saveSettings(updated);
+    // Simpan nomor WA ke MySQL
+    villaApi.saveSettings(updated);
     onDataChanged();
-    triggerToast('Pengaturan nomor WhatsApp & template berhasil disimpan!');
+    triggerToast('Pengaturan nomor WhatsApp & template berhasil disimpan! ✅');
   };
 
   // ARTICLE HANDLERS
