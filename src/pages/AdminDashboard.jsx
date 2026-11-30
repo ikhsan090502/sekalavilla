@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { storage } from '../services/storage';
 import { formatRupiah, DEFAULT_BANNERS, DEFAULT_VILLAS, DEFAULT_SETTINGS } from '../data/initialData';
 import { scrapeGoogleMaps } from '../services/scraper';
@@ -105,6 +105,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   // Villa / Accommodation Modal
   const [villaModalOpen, setVillaModalOpen] = useState(false);
   const [editingVilla, setEditingVilla] = useState(null);
+  const [deleteConfirmVilla, setDeleteConfirmVilla] = useState(null);
   const [villaForm, setVillaForm] = useState({
     name: '',
     hideName: false,
@@ -112,6 +113,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     propertyType: 'villa', // villa | glamping | homestay
     category: 'Standard',  // Budget | Standard | Premium
     location: 'Tawangmangu',
+    subLocation: '',
     capacity: 8,
     bedrooms: 3,
     price: 1500000,
@@ -302,20 +304,51 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     triggerToast('Banner berhasil dihapus.');
   };
 
+  // Deteksi nomor katalog yang kosong / belum ada villanya
+  const missingCatalogNumbers = useMemo(() => {
+    const existingNums = new Set(villas.map(v => parseInt(v.catalogNumber)).filter(n => !isNaN(n) && n > 0));
+    const maxNum = Math.max(0, ...Array.from(existingNums));
+    const missing = [];
+    for (let i = 1; i <= maxNum; i++) {
+      if (!existingNums.has(i)) {
+        missing.push(i);
+      }
+    }
+    return missing;
+  }, [villas]);
+
   // VILLA / UNIT HANDLERS
   const openAddVilla = () => {
     setEditingVilla(null);
+    const existingNums = new Set(villas.map(v => parseInt(v.catalogNumber)).filter(n => !isNaN(n) && n > 0));
     const maxCat = villas.reduce((max, v) => Math.max(max, parseInt(v.catalogNumber) || 0), 0);
-    const nextCat = maxCat + 1;
+    
+    // Utamakan nomor kosong yang belum ada unitnya jika tersedia
+    let nextCat = 1;
+    for (let i = 1; i <= maxCat; i++) {
+      if (!existingNums.has(i)) {
+        nextCat = i;
+        break;
+      }
+    }
+    if (nextCat === 1 && existingNums.has(1)) {
+      nextCat = maxCat + 1;
+    }
+
     setVillaForm({
       name: '',
+      hideName: false,
       catalogNumber: nextCat,
       propertyType: 'villa',
       category: 'Standard',
-      location: 'Tawangmangu',
+      location: isSuperAdmin ? 'Tawangmangu' : (currentUser?.location || 'Tawangmangu'),
+      subLocation: '',
       capacity: 8,
       bedrooms: 3,
       price: 1500000,
+      priceFriday: '',
+      priceWeekend: '',
+      priceSunday: '',
       rating: 4.8,
       badge: '',
       whatsapp: '',
@@ -335,6 +368,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       propertyType: v.propertyType || 'villa',
       category: v.category || 'Standard',
       location: v.location,
+      subLocation: v.subLocation || '',
       capacity: v.capacity,
       bedrooms: v.bedrooms,
       price: v.price,
@@ -377,6 +411,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       propertyType: villaForm.propertyType,
       category: villaForm.category,
       location: villaForm.location,
+      subLocation: (villaForm.subLocation || '').trim(),
       capacity: parseInt(villaForm.capacity) || 2,
       bedrooms: parseInt(villaForm.bedrooms) || 1,
       price: parseInt(villaForm.price) || 500000,
@@ -406,13 +441,15 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     triggerToast('Data unit berhasil disimpan!');
   };
 
-  const deleteVilla = (id) => {
-    if (!confirm('Yakin ingin menghapus unit ini?')) return;
-    const updated = villas.filter(v => v.id !== id);
+  const confirmDeleteVilla = (v) => {
+    if (!v) return;
+    const catNum = v.catalogNumber || 1;
+    const updated = villas.filter(item => item.id !== v.id);
     setVillas(updated);
     storage.saveVillas(updated);
     onDataChanged();
-    triggerToast('Unit berhasil dihapus.');
+    setDeleteConfirmVilla(null);
+    triggerToast(`Unit "${v.name}" berhasil dihapus. Nomor katalog #${String(catNum).padStart(2, '0')} kini kosong/tersedia.`);
   };
 
   // GOOGLE MAPS AUTO SCRAPER HANDLERS
@@ -831,7 +868,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                 }`}
               >
                 <span>Semua Lokasi</span>
-                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${adminLocFilter === 'all' ? 'bg-amber-400 text-brand-950' : 'bg-sand-200 text-sand-700'}`}>
+                <span className={`px-2 py-0.5 rounded-md text-[11px] font-black ${adminLocFilter === 'all' ? 'bg-black text-amber-300 border border-amber-400/40' : 'bg-sand-200 text-sand-900'}`}>
                   {villas.length}
                 </span>
               </button>
@@ -859,13 +896,49 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                   >
                     <i className="fa-solid fa-location-dot text-[10px]"></i>
                     <span>{regLabel}</span>
-                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${isActive ? 'bg-amber-400 text-brand-950' : 'bg-sand-200 text-sand-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-black ${isActive ? 'bg-black text-amber-300 border border-amber-400/40' : 'bg-sand-200 text-sand-900'}`}>
                       {count}
                     </span>
                   </button>
                 );
               })}
             </div>
+
+            {/* Notifikasi Nomor Katalog Kosong / Belum Ada Villanya */}
+            {missingCatalogNumbers.length > 0 && (
+              <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-xl bg-amber-400 text-brand-950 flex items-center justify-center font-black text-sm shrink-0 shadow-2xs">
+                    <i className="fa-solid fa-tag"></i>
+                  </span>
+                  <div>
+                    <strong className="text-amber-950 font-bold text-xs sm:text-sm block">
+                      Ada {missingCatalogNumbers.length} Nomor Katalog Kosong / Belum Ada Unitnya:
+                    </strong>
+                    <span className="text-amber-800 text-[11px]">
+                      Nomor ini siap dipakai kembali saat Anda menambahkan villa baru.
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  {missingCatalogNumbers.map(n => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => {
+                        openAddVilla();
+                        setVillaForm(prev => ({ ...prev, catalogNumber: n }));
+                      }}
+                      className="bg-white hover:bg-amber-200 text-brand-950 font-black text-xs px-2.5 py-1 rounded-xl border border-amber-400 shadow-2xs transition flex items-center gap-1 active:scale-95"
+                      title="Klik untuk gunakan nomor kosong ini"
+                    >
+                      <span>#{String(n).padStart(2, '0')}</span>
+                      <i className="fa-solid fa-plus text-[10px] text-amber-600"></i>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {villas
@@ -937,7 +1010,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                             <i className="fa-solid fa-pen-to-square me-1"></i> Edit
                           </button>
                           <button
-                            onClick={() => deleteVilla(v.id)}
+                            onClick={() => setDeleteConfirmVilla(v)}
                             className="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
                           >
                             <i className="fa-solid fa-trash me-1"></i> Hapus
@@ -1689,6 +1762,22 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                     placeholder="10"
                     className="w-full bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 text-xs font-black text-brand-950 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
+                  {missingCatalogNumbers.length > 0 && (
+                    <div className="text-[10px] text-sand-600 mt-1 flex flex-wrap items-center gap-1">
+                      <span className="font-semibold text-amber-900">Kosong:</span>
+                      {missingCatalogNumbers.map(n => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setVillaForm(prev => ({ ...prev, catalogNumber: n }))}
+                          className="bg-amber-200 hover:bg-amber-300 text-brand-950 font-black px-1.5 py-0.5 rounded text-[10px] border border-amber-400 transition"
+                          title="Klik untuk gunakan nomor kosong ini"
+                        >
+                          #{String(n).padStart(2, '0')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1733,6 +1822,17 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                     <option value="Tawangmangu">Tawangmangu</option>
                     <option value="Yogyakarta">Yogyakarta</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Area / Penanda</label>
+                  <input
+                    type="text"
+                    value={villaForm.subLocation || ''}
+                    onChange={e => setVillaForm({ ...villaForm, subLocation: e.target.value })}
+                    placeholder="Sekipan / Pancot / Kemuning"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                  />
                 </div>
 
                 <div>
@@ -2524,6 +2624,83 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ========================================================= */}
+      {/* MODAL KONFIRMASI HAPUS VILLA (PERINGATAN NOMOR KATALOG)   */}
+      {/* ========================================================= */}
+      {deleteConfirmVilla && (
+        <div 
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={() => setDeleteConfirmVilla(null)}
+        >
+          <div 
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sand-200 space-y-4 animate-in zoom-in-95 duration-200"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0 shadow-xs">
+                <i className="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div>
+                <h3 className="font-serif text-lg font-bold text-brand-900 leading-tight">
+                  Konfirmasi Hapus Unit Villa
+                </h3>
+                <p className="text-xs text-sand-600 mt-0.5">
+                  Peringatan ketersediaan nomor katalog
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 space-y-2 text-xs">
+              <div className="flex justify-between items-center pb-2 border-b border-sand-200">
+                <span className="text-sand-600 font-semibold">Nomor Katalog:</span>
+                <span className="bg-amber-400 text-brand-950 font-black px-2.5 py-0.5 rounded-lg text-xs shadow-2xs">
+                  #{String(deleteConfirmVilla.catalogNumber || 1).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pb-2 border-b border-sand-200">
+                <span className="text-sand-600 font-semibold">Nama Unit:</span>
+                <strong className="text-brand-900 text-right truncate max-w-[200px]">
+                  {deleteConfirmVilla.name}
+                </strong>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sand-600 font-semibold">Lokasi & Area:</span>
+                <span className="text-sand-800 font-medium">
+                  {deleteConfirmVilla.location} {deleteConfirmVilla.subLocation ? `(${deleteConfirmVilla.subLocation})` : ''}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950 leading-relaxed flex items-start gap-2.5">
+              <i className="fa-solid fa-circle-info text-amber-600 text-sm mt-0.5 shrink-0"></i>
+              <div>
+                <strong className="block font-bold">Catatan Nomor Katalog:</strong>
+                <p className="mt-0.5">
+                  Jika unit ini dihapus, nomor katalog <strong>#{String(deleteConfirmVilla.catalogNumber || 1).padStart(2, '0')}</strong> akan berstatus <strong>KOSONG (Belum Ada Unitnya)</strong> dan bisa diisi kembali kapan saja saat Anda menambahkan villa baru.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmVilla(null)}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-sand-100 hover:bg-sand-200 text-sand-800 font-bold text-xs transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => confirmDeleteVilla(deleteConfirmVilla)}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <i className="fa-solid fa-trash-can text-xs"></i>
+                <span>Ya, Hapus Unit</span>
+              </button>
             </div>
           </div>
         </div>
