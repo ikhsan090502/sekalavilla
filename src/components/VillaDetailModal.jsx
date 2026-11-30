@@ -282,15 +282,17 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
                 </div>
               </div>
 
-              {/* Deskripsi Lengkap */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block">
-                  Deskripsi Lengkap Unit
-                </span>
-                <p className="text-xs sm:text-sm text-sand-800 leading-relaxed whitespace-pre-line bg-sand-50/60 p-3.5 rounded-2xl border border-sand-200">
-                  {villa.desc || 'Unit akomodasi terbaik dengan pemandangan asri, udara sejuk pegunungan, serta fasilitas privat siap huni untuk liburan bersama keluarga maupun sahabat.'}
-                </p>
-              </div>
+              {/* Deskripsi Lengkap (Bisa di On/Off dari CMS) */}
+              {settings?.showVillaDescription !== false && (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block">
+                    Deskripsi Lengkap Unit
+                  </span>
+                  <p className="text-xs sm:text-sm text-sand-800 leading-relaxed whitespace-pre-line bg-sand-50/60 p-3.5 rounded-2xl border border-sand-200">
+                    {villa.desc || 'Unit akomodasi terbaik dengan pemandangan asri, udara sejuk pegunungan, serta fasilitas privat siap huni untuk liburan bersama keluarga maupun sahabat.'}
+                  </p>
+                </div>
+              )}
 
               {/* Fasilitas Unit */}
               <div>

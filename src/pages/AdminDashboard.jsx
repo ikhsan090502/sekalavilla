@@ -147,6 +147,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     promoImageUrl: settings.promoImageUrl || 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80'
   });
 
+  // State Pengaturan Tampilan Deskripsi Unit
+  const [showVillaDescription, setShowVillaDescription] = useState(settings.showVillaDescription !== false);
+
   // WA Settings Form State
   const [waPhone, setWaPhone] = useState(settings.whatsappPhone || '6281381669735');
   const [waTawangmangu, setWaTawangmangu] = useState(settings.whatsappTawangmangu || '6281381669735');
@@ -532,6 +535,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     e.preventDefault();
     const updated = {
       ...settings,
+      showVillaDescription: Boolean(showVillaDescription),
       whatsappPhone: waPhone.trim(),
       whatsappTawangmangu: waTawangmangu.trim(),
       whatsappJogja: waJogja.trim(),
@@ -547,7 +551,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     // Simpan nomor WA ke MySQL
     villaApi.saveSettings(updated);
     onDataChanged();
-    triggerToast('Pengaturan nomor WhatsApp & template berhasil disimpan! ✅');
+    triggerToast('Pengaturan website & WhatsApp berhasil disimpan! ✅');
   };
 
   // ARTICLE HANDLERS
@@ -1538,6 +1542,28 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
             <form onSubmit={handleSaveWA} className="bg-white p-6 rounded-3xl border border-sand-200 shadow-sm space-y-6">
               
+              {/* PENGATURAN TAMPILAN GLOBAL: ON/OFF DESKRIPSI LENGKAP UNIT */}
+              <div className="flex items-center justify-between p-4 bg-amber-50/80 rounded-2xl border border-amber-300/80">
+                <div>
+                  <h4 className="font-bold text-sm text-brand-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-align-left text-amber-600"></i>
+                    <span>Tampilkan "Deskripsi Lengkap Unit" di Popup Detail</span>
+                  </h4>
+                  <p className="text-xs text-sand-700 mt-0.5">
+                    Jika di-OFF-kan, bagian teks deskripsi panjang pada seluruh unit villa akan disembunyikan di popup detail (hanya menampilkan fasilitas & harga).
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                  <input
+                    type="checkbox"
+                    checked={showVillaDescription}
+                    onChange={e => setShowVillaDescription(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-sand-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-sand-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+              </div>
+
               {/* BAGIAN 1: NOMOR PER DAERAH & PUSAT */}
               <div className="space-y-4">
                 <h3 className="font-bold text-sm text-brand-900 border-b border-sand-200 pb-2 flex items-center gap-2">
