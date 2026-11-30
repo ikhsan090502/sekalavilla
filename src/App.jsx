@@ -74,7 +74,8 @@ export default function App() {
     minPrice: 0,
     budget: 5000000,
     facilities: [], // multi-select fasilitas
-    search: ''
+    search: '',
+    checkInDate: '' // Tanggal rencana menginap (opsional)
   });
 
   // Listener URL Routing (#admin, ?article=slug) & Browser Back Button ke Landing Page
@@ -188,7 +189,8 @@ export default function App() {
       minPrice: 0,
       budget: 5000000,
       facilities: [],
-      search: ''
+      search: '',
+      checkInDate: ''
     });
   };
 
@@ -598,6 +600,7 @@ export default function App() {
                 <VillaCard 
                   key={item.id} 
                   villa={item} 
+                  checkInDate={filters.checkInDate}
                   onClick={() => setSelectedVilla(item)} 
                 />
               ))}
@@ -683,6 +686,7 @@ export default function App() {
         <VillaDetailModal 
           villa={selectedVilla} 
           settings={settings} 
+          checkInDate={filters.checkInDate}
           onClose={() => setSelectedVilla(null)} 
         />
       )}

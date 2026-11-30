@@ -449,7 +449,7 @@ export default function SearchFilter({
             Jika dari matcher kriteria aktif, bisa dibuka-tutup lewat tombol Ubah Kriteria;
             Jika default tanpa matcher, otomatis selalu terbuka */}
         {(!hasCustomMatcher || showCriteriaForm) && (
-          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ${
+          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 ${
             showCriteriaForm && hasCustomMatcher 
               ? 'p-4 rounded-2xl bg-sand-50 border-2 border-brand-900/30 animate-in fade-in' 
               : ''
@@ -621,6 +621,45 @@ export default function SearchFilter({
               <div className="flex justify-between text-[10px] text-sand-600 mt-1 font-bold">
                 <span>{filters.minPrice > 0 ? `Min: ${formatRupiah(filters.minPrice)}` : 'Mulai Rp 0'}</span>
                 <span>{filters.budget && filters.budget < 5000000 ? `Max: ${formatRupiah(filters.budget)}` : 'Semua Harga'}</span>
+              </div>
+            </div>
+
+            {/* 5. TANGGAL RENCANA MENGINAP (CEK HARGA HARI H / RANGE HARGA) */}
+            <div>
+              <label className="block text-xs sm:text-sm font-black text-sand-900 uppercase mb-1">
+                <i className="fa-solid fa-calendar-day text-brand-700 mr-1"></i> Tanggal Menginap
+              </label>
+              <div className="relative">
+                <input
+                  type="date"
+                  min={new Date().toISOString().split('T')[0]}
+                  value={filters.checkInDate || ''}
+                  onChange={(e) => setFilters(prev => ({ ...prev, checkInDate: e.target.value }))}
+                  className="w-full bg-sand-50 border border-sand-200 rounded-xl px-2.5 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-sand-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                {filters.checkInDate && (
+                  <button
+                    type="button"
+                    onClick={() => setFilters(prev => ({ ...prev, checkInDate: '' }))}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sand-400 hover:text-sand-700 text-xs w-5 h-5 flex items-center justify-center rounded-full hover:bg-sand-200"
+                    title="Hapus tanggal (kembali ke range harga)"
+                  >
+                    <i className="fa-solid fa-xmark"></i>
+                  </button>
+                )}
+              </div>
+              <div className="text-[10px] text-sand-600 mt-1 font-bold truncate">
+                {filters.checkInDate ? (
+                  (() => {
+                    const parts = String(filters.checkInDate).split('-');
+                    const d = parts.length === 3 ? new Date(parseInt(parts[0], 10), parseInt(parts[1], 10)-1, parseInt(parts[2], 10)) : new Date(filters.checkInDate);
+                    const day = d.getDay();
+                    const dayName = day === 5 ? 'Jumat' : (day === 6 ? 'Sabtu (Weekend)' : (day === 0 ? 'Minggu' : 'Weekday'));
+                    return <span className="text-emerald-700 font-black">📅 Harga {dayName}</span>;
+                  })()
+                ) : (
+                  <span>Semua Hari (Range Harga)</span>
+                )}
               </div>
             </div>
           </div>

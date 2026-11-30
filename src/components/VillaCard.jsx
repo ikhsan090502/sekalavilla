@@ -1,7 +1,7 @@
 import React from 'react';
-import { formatRupiah, formatCatalogNumber } from '../data/initialData';
+import { formatRupiah, formatCatalogNumber, getVillaPriceForDate } from '../data/initialData';
 
-export default function VillaCard({ villa, onClick }) {
+export default function VillaCard({ villa, onClick, checkInDate }) {
   const categoryBadge = villa.category || 'Standard';
   const catColor = categoryBadge === 'Budget' 
     ? 'bg-amber-500 text-slate-950' 
@@ -12,6 +12,7 @@ export default function VillaCard({ villa, onClick }) {
   const typeIcon = pType === 'glamping' ? 'fa-campground' : (pType === 'homestay' ? 'fa-people-roof' : 'fa-house-chimney-window');
 
   const catNum = villa.catalogNumber ? formatCatalogNumber(villa.catalogNumber) : null;
+  const priceInfo = getVillaPriceForDate(villa, checkInDate);
 
   return (
     <div 
@@ -76,46 +77,59 @@ export default function VillaCard({ villa, onClick }) {
         </div>
 
         <div className="pt-3.5 border-t border-sand-100 space-y-2.5">
-          {villa.hideName ? (
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-sand-50 p-2.5 rounded-xl border border-sand-200">
-              <div>
-                <span className="text-sand-500 font-bold block">Weekday</span>
-                <strong className="text-brand-900 font-black">{formatRupiah(villa.price)}</strong>
-              </div>
-              {villa.priceFriday ? (
-                <div>
-                  <span className="text-sand-500 font-bold block">Jumat</span>
-                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceFriday)}</strong>
-                </div>
-              ) : null}
-              {villa.priceWeekend ? (
-                <div>
-                  <span className="text-sand-500 font-bold block">Weekend</span>
-                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceWeekend)}</strong>
-                </div>
-              ) : null}
-              {villa.priceSunday ? (
-                <div>
-                  <span className="text-sand-500 font-bold block">Minggu</span>
-                  <strong className="text-brand-900 font-black">{formatRupiah(villa.priceSunday)}</strong>
-                </div>
-              ) : null}
+          {/* TABEL 4 TIER HARGA (WEEKDAY, JUMAT, WEEKEND, MINGGU) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px] bg-sand-50 p-2 rounded-xl border border-sand-200">
+            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekday' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+              <span className="text-sand-500 font-bold block">Weekday</span>
+              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekdayPrice)}</strong>
             </div>
-          ) : null}
+            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Jumat' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+              <span className="text-sand-500 font-bold block">Jumat</span>
+              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.fridayPrice)}</strong>
+            </div>
+            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekend' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+              <span className="text-sand-500 font-bold block">Weekend</span>
+              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.weekendPrice)}</strong>
+            </div>
+            <div className={`text-center p-1 rounded-lg transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Minggu' ? 'bg-amber-300 text-brand-950 font-black ring-1 ring-amber-400' : ''}`}>
+              <span className="text-sand-500 font-bold block">Minggu</span>
+              <strong className="text-brand-900 font-black">{formatRupiah(priceInfo.sundayPrice)}</strong>
+            </div>
+          </div>
 
-          <div className="flex items-center justify-between">
-            {!villa.hideName ? (
-              <div>
-                <span className="text-xs uppercase font-bold text-sand-600 block">Mulai Dari</span>
-                <span className="text-lg font-black text-brand-900">
-                  {formatRupiah(villa.price)}<span className="text-xs font-medium text-sand-600">/malam</span>
-                </span>
-              </div>
-            ) : (
-              <span className="text-[11px] font-bold text-sand-600">Harga / malam</span>
-            )}
-            <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500">
-              <i className="fa-solid fa-eye text-xs"></i> Detail Unit
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              {priceInfo.isSpecificDate ? (
+                <>
+                  <span className="text-[10px] uppercase font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md inline-block mb-0.5">
+                    {priceInfo.dayBadge} ({priceInfo.dayName})
+                  </span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-base sm:text-lg font-black text-brand-900">
+                      {formatRupiah(priceInfo.displayPrice)}
+                    </span>
+                    <span className="text-[10px] font-medium text-sand-600">/malam</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="text-[10px] uppercase font-bold text-sand-600 block">
+                    Range Harga / Malam
+                  </span>
+                  <div className="flex items-baseline gap-1 flex-wrap">
+                    <span className="text-sm sm:text-base font-black text-brand-900 leading-tight">
+                      {priceInfo.minPrice === priceInfo.maxPrice 
+                        ? formatRupiah(priceInfo.minPrice) 
+                        : `${formatRupiah(priceInfo.minPrice)} - ${formatRupiah(priceInfo.maxPrice)}`}
+                    </span>
+                    <span className="text-[10px] font-medium text-sand-600">/malam</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <span className="bg-amber-400 hover:bg-amber-300 text-brand-950 text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-amber-500 shrink-0">
+              <i className="fa-solid fa-eye text-xs"></i> Detail
             </span>
           </div>
         </div>

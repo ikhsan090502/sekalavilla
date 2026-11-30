@@ -629,3 +629,98 @@ export function matchVillaSearch(v, rawQuery) {
 
   return false;
 }
+
+/**
+ * Helper untuk menghitung 4 tier harga villa (Weekday, Jumat, Weekend, Minggu)
+ * dan menentukan range harga atau harga spesifik jika ada tanggal yang dipilih.
+ */
+export function getVillaPriceForDate(villa, dateString) {
+  if (!villa) return { displayPrice: 0, minPrice: 0, maxPrice: 0, weekdayPrice: 0, fridayPrice: 0, weekendPrice: 0, sundayPrice: 0 };
+  const weekdayPrice = parseInt(villa.price) || 500000;
+  const fridayPrice = parseInt(villa.priceFriday) || Math.round(weekdayPrice * 1.15);
+  const weekendPrice = parseInt(villa.priceWeekend) || Math.round(weekdayPrice * 1.35);
+  const sundayPrice = parseInt(villa.priceSunday) || Math.round(weekdayPrice * 1.1);
+
+  const minPrice = Math.min(weekdayPrice, fridayPrice, weekendPrice, sundayPrice);
+  const maxPrice = Math.max(weekdayPrice, fridayPrice, weekendPrice, sundayPrice);
+
+  if (!dateString) {
+    return {
+      isSpecificDate: false,
+      minPrice,
+      maxPrice,
+      weekdayPrice,
+      fridayPrice,
+      weekendPrice,
+      sundayPrice,
+      displayPrice: minPrice,
+      dayBadge: null,
+      dayName: 'Semua Hari (Range Harga)'
+    };
+  }
+
+  // Parse YYYY-MM-DD
+  const parts = String(dateString).split('-');
+  let d;
+  if (parts.length === 3) {
+    d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  } else {
+    d = new Date(dateString);
+  }
+  const day = d.getDay(); // 0 = Minggu, 5 = Jumat, 6 = Sabtu
+
+  if (day === 5) {
+    return {
+      isSpecificDate: true,
+      dayName: 'Jumat',
+      dayBadge: 'Harga Jumat',
+      displayPrice: fridayPrice,
+      minPrice,
+      maxPrice,
+      weekdayPrice,
+      fridayPrice,
+      weekendPrice,
+      sundayPrice
+    };
+  }
+  if (day === 6) {
+    return {
+      isSpecificDate: true,
+      dayName: 'Sabtu (Weekend)',
+      dayBadge: 'Harga Weekend',
+      displayPrice: weekendPrice,
+      minPrice,
+      maxPrice,
+      weekdayPrice,
+      fridayPrice,
+      weekendPrice,
+      sundayPrice
+    };
+  }
+  if (day === 0) {
+    return {
+      isSpecificDate: true,
+      dayName: 'Minggu',
+      dayBadge: 'Harga Minggu',
+      displayPrice: sundayPrice,
+      minPrice,
+      maxPrice,
+      weekdayPrice,
+      fridayPrice,
+      weekendPrice,
+      sundayPrice
+    };
+  }
+  return {
+    isSpecificDate: true,
+    dayName: 'Weekday',
+    dayBadge: 'Harga Weekday',
+    displayPrice: weekdayPrice,
+    minPrice,
+    maxPrice,
+    weekdayPrice,
+    fridayPrice,
+    weekendPrice,
+    sundayPrice
+  };
+}

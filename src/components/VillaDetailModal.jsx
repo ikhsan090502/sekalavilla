@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { formatRupiah } from '../data/initialData';
+import { formatRupiah, getVillaPriceForDate } from '../data/initialData';
 
-export default function VillaDetailModal({ villa, settings, onClose }) {
+export default function VillaDetailModal({ villa, settings, checkInDate, onClose }) {
   const [current, setCurrent] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [isZoomedIn, setIsZoomedIn] = useState(false);
@@ -315,31 +315,95 @@ export default function VillaDetailModal({ villa, settings, onClose }) {
                   <span className="text-[11px] text-sand-600">Admin standby siap bantu reservasi, tanya tanggal kosong, serta custom paket BBQ.</span>
                 </div>
               </div>
+
+              {/* Rincian 4 Tier Tarif Menginap */}
+              {(() => {
+                const priceInfo = getVillaPriceForDate(villa, checkInDate);
+                return (
+                  <div className="bg-amber-50/50 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <span className="text-[11px] uppercase font-black text-amber-950 flex items-center gap-1.5">
+                        <i className="fa-solid fa-tags text-amber-600"></i> Rincian 4 Tarif Menginap
+                      </span>
+                      {checkInDate && (
+                        <span className="text-[10px] bg-emerald-700 text-white font-extrabold px-2 py-0.5 rounded-full">
+                          Tanggal: {priceInfo.dayName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                      <div className={`p-2.5 rounded-xl border transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekday' ? 'bg-amber-400 border-amber-600 text-brand-950 font-black shadow-sm ring-2 ring-amber-500' : 'bg-white border-sand-200 text-sand-800'}`}>
+                        <span className="block text-[10px] uppercase font-bold text-sand-500">Senin - Kamis</span>
+                        <span className="block text-[11px] font-extrabold text-sand-900 mt-0.5">Weekday</span>
+                        <strong className="text-xs sm:text-sm text-brand-900 block mt-1">{formatRupiah(priceInfo.weekdayPrice)}</strong>
+                      </div>
+                      <div className={`p-2.5 rounded-xl border transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Jumat' ? 'bg-amber-400 border-amber-600 text-brand-950 font-black shadow-sm ring-2 ring-amber-500' : 'bg-white border-sand-200 text-sand-800'}`}>
+                        <span className="block text-[10px] uppercase font-bold text-sand-500">Malam Sabtu</span>
+                        <span className="block text-[11px] font-extrabold text-sand-900 mt-0.5">Jumat</span>
+                        <strong className="text-xs sm:text-sm text-brand-900 block mt-1">{formatRupiah(priceInfo.fridayPrice)}</strong>
+                      </div>
+                      <div className={`p-2.5 rounded-xl border transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Weekend' ? 'bg-amber-400 border-amber-600 text-brand-950 font-black shadow-sm ring-2 ring-amber-500' : 'bg-white border-sand-200 text-sand-800'}`}>
+                        <span className="block text-[10px] uppercase font-bold text-sand-500">Malam Minggu</span>
+                        <span className="block text-[11px] font-extrabold text-sand-900 mt-0.5">Weekend (Sabtu)</span>
+                        <strong className="text-xs sm:text-sm text-brand-900 block mt-1">{formatRupiah(priceInfo.weekendPrice)}</strong>
+                      </div>
+                      <div className={`p-2.5 rounded-xl border transition ${priceInfo.isSpecificDate && priceInfo.dayBadge === 'Harga Minggu' ? 'bg-amber-400 border-amber-600 text-brand-950 font-black shadow-sm ring-2 ring-amber-500' : 'bg-white border-sand-200 text-sand-800'}`}>
+                        <span className="block text-[10px] uppercase font-bold text-sand-500">Malam Senin</span>
+                        <span className="block text-[11px] font-extrabold text-sand-900 mt-0.5">Minggu</span>
+                        <strong className="text-xs sm:text-sm text-brand-900 block mt-1">{formatRupiah(priceInfo.sundayPrice)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
           {/* AREA BAWAH PERMANEN (STICKY BOTTOM BAR): HARGA & TOMBOL WA TIDAK PERLU DISCROLL */}
-          <div className="shrink-0 bg-white border-t border-sand-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] z-30">
-            <div className="min-w-0">
-              <span className="text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block">
-                Mulai Dari / Malam
-              </span>
-              <div className="flex items-baseline gap-1">
-                <span className="text-lg sm:text-2xl font-black text-brand-900 tracking-tight truncate">
-                  {formatRupiah(villa.price)}
-                </span>
-                <span className="text-[11px] font-semibold text-sand-500">/ malam</span>
-              </div>
-            </div>
+          {(() => {
+            const priceInfo = getVillaPriceForDate(villa, checkInDate);
+            return (
+              <div className="shrink-0 bg-white border-t border-sand-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] z-30">
+                <div className="min-w-0">
+                  {priceInfo.isSpecificDate ? (
+                    <>
+                      <span className="text-[10px] uppercase font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md inline-block tracking-wider mb-0.5">
+                        {priceInfo.dayBadge} ({priceInfo.dayName})
+                      </span>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-lg sm:text-2xl font-black text-brand-900 tracking-tight truncate">
+                          {formatRupiah(priceInfo.displayPrice)}
+                        </span>
+                        <span className="text-[11px] font-semibold text-sand-500">/ malam</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[10px] uppercase font-extrabold text-sand-500 tracking-wider block">
+                        Range Harga / Malam
+                      </span>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-base sm:text-xl font-black text-brand-900 tracking-tight truncate">
+                          {priceInfo.minPrice === priceInfo.maxPrice 
+                            ? formatRupiah(priceInfo.minPrice) 
+                            : `${formatRupiah(priceInfo.minPrice)} - ${formatRupiah(priceInfo.maxPrice)}`}
+                        </span>
+                        <span className="text-[11px] font-semibold text-sand-500">/ malam</span>
+                      </div>
+                    </>
+                  )}
+                </div>
 
-            <button 
-              onClick={handleDirectWA}
-              className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs sm:text-sm px-5 sm:px-7 py-3 sm:py-3.5 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition-all flex items-center gap-2 shrink-0"
-            >
-              <i className="fa-brands fa-whatsapp text-lg text-emerald-200"></i>
-              <span>Pesan via WA</span>
-            </button>
-          </div>
+                <button 
+                  onClick={handleDirectWA}
+                  className="bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs sm:text-sm px-5 sm:px-7 py-3 sm:py-3.5 rounded-2xl shadow-lg hover:shadow-emerald-700/30 transition-all flex items-center gap-2 shrink-0"
+                >
+                  <i className="fa-brands fa-whatsapp text-lg text-emerald-200"></i>
+                  <span>Pesan via WA</span>
+                </button>
+              </div>
+            );
+          })()}
 
         </div>
       </div>
