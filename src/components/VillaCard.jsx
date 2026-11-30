@@ -43,8 +43,8 @@ export default function VillaCard({ villa, onClick }) {
           <i className="fa-solid fa-star text-amber-500"></i> {villa.rating}
         </span>
 
-        <span className="absolute bottom-2.5 left-2.5 bg-slate-950/80 backdrop-blur text-white text-xs font-medium px-3 py-1 rounded-lg">
-          <i className="fa-solid fa-location-dot me-1 text-emerald-400"></i> {villa.location}
+        <span className="absolute bottom-2.5 left-2.5 bg-slate-950/80 backdrop-blur text-white text-xs font-medium px-3 py-1 rounded-lg max-w-[65%] truncate">
+          <i className="fa-solid fa-location-dot me-1 text-emerald-400"></i> {villa.location}{villa.subLocation ? ` • ${villa.subLocation}` : ''}
         </span>
 
         <span className="absolute bottom-2.5 right-2.5 bg-white/95 text-sand-900 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow">
