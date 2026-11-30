@@ -76,26 +76,43 @@ if ($path === 'upload' && $method === 'POST') {
 // 3. VILLAS CRUD (?route=villas)
 // ============================================================================
 if ($path === 'villas') {
+    // Pastikan kolom-kolom baru tersedia secara dinamis jika belum ada
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM villas")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('price_friday', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN price_friday INT DEFAULT NULL");
+        if (!in_array('price_weekend', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN price_weekend INT DEFAULT NULL");
+        if (!in_array('price_sunday', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN price_sunday INT DEFAULT NULL");
+        if (!in_array('whatsapp', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN whatsapp VARCHAR(50) DEFAULT ''");
+        if (!in_array('hide_name', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN hide_name TINYINT(1) DEFAULT 0");
+        if (!in_array('featured_feature', $cols)) $pdo->exec("ALTER TABLE villas ADD COLUMN featured_feature VARCHAR(100) DEFAULT ''");
+    } catch (Exception $e) {}
+
     if ($method === 'GET') {
         $rows = $pdo->query("SELECT * FROM villas WHERE is_active = 1 ORDER BY catalog_number ASC, created_at DESC")->fetchAll();
         $result = array_map(function($r) {
             return [
                 'id' => $r['id'],
-                'catalogNumber' => (int)$r['catalog_number'],
+                'catalogNumber' => (int)($r['catalog_number'] ?? 1),
                 'name' => $r['name'],
-                'propertyType' => $r['property_type'],
-                'category' => $r['category'],
-                'location' => $r['location'],
-                'subLocation' => $r['sub_location'],
-                'capacity' => (int)$r['capacity'],
-                'bedrooms' => (int)$r['bedrooms'],
-                'price' => (int)$r['price'],
-                'rating' => (float)$r['rating'],
-                'badge' => $r['badge'],
-                'image' => $r['image'],
+                'propertyType' => $r['property_type'] ?? 'villa',
+                'category' => $r['category'] ?? 'Standard',
+                'location' => $r['location'] ?? 'Tawangmangu',
+                'subLocation' => $r['sub_location'] ?? '',
+                'capacity' => (int)($r['capacity'] ?? 4),
+                'bedrooms' => (int)($r['bedrooms'] ?? 1),
+                'price' => (int)($r['price'] ?? 500000),
+                'priceFriday' => isset($r['price_friday']) && $r['price_friday'] !== null ? (int)$r['price_friday'] : null,
+                'priceWeekend' => isset($r['price_weekend']) && $r['price_weekend'] !== null ? (int)$r['price_weekend'] : null,
+                'priceSunday' => isset($r['price_sunday']) && $r['price_sunday'] !== null ? (int)$r['price_sunday'] : null,
+                'rating' => (float)($r['rating'] ?? 4.8),
+                'badge' => $r['badge'] ?? '',
+                'whatsapp' => $r['whatsapp'] ?? '',
+                'hideName' => (bool)($r['hide_name'] ?? false),
+                'featuredFeature' => $r['featured_feature'] ?? '',
+                'image' => $r['image'] ?? '',
                 'images' => json_decode($r['images_json'] ?? '[]', true) ?: [],
                 'features' => json_decode($r['features_json'] ?? '[]', true) ?: [],
-                'desc' => $r['description']
+                'desc' => $r['description'] ?? ''
             ];
         }, $rows);
         respond($result);
@@ -103,13 +120,25 @@ if ($path === 'villas') {
 
     if ($method === 'POST') {
         $id = $input['id'] ?? ('v-' . time());
-        $stmt = $pdo->prepare("INSERT INTO villas (id, catalog_number, name, property_type, category, location, sub_location, capacity, bedrooms, price, rating, badge, image, images_json, features_json, description)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-            catalog_number=VALUES(catalog_number), name=VALUES(name), property_type=VALUES(property_type), category=VALUES(category),
-            location=VALUES(location), sub_location=VALUES(sub_location), capacity=VALUES(capacity), bedrooms=VALUES(bedrooms),
-            price=VALUES(price), rating=VALUES(rating), badge=VALUES(badge), image=VALUES(image),
-            images_json=VALUES(images_json), features_json=VALUES(features_json), description=VALUES(description)");
+        
+        $stmt = $pdo->prepare("INSERT INTO villas (
+            id, catalog_number, name, property_type, category, location, sub_location, 
+            capacity, bedrooms, price, price_friday, price_weekend, price_sunday, 
+            rating, badge, whatsapp, hide_name, featured_feature, image, images_json, features_json, description
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            catalog_number=VALUES(catalog_number), name=VALUES(name), property_type=VALUES(property_type), 
+            category=VALUES(category), location=VALUES(location), sub_location=VALUES(sub_location), 
+            capacity=VALUES(capacity), bedrooms=VALUES(bedrooms), price=VALUES(price), 
+            price_friday=VALUES(price_friday), price_weekend=VALUES(price_weekend), price_sunday=VALUES(price_sunday),
+            rating=VALUES(rating), badge=VALUES(badge), whatsapp=VALUES(whatsapp), 
+            hide_name=VALUES(hide_name), featured_feature=VALUES(featured_feature),
+            image=VALUES(image), images_json=VALUES(images_json), features_json=VALUES(features_json), description=VALUES(description)");
+
+        $pFriday = isset($input['priceFriday']) && $input['priceFriday'] !== '' ? (int)$input['priceFriday'] : null;
+        $pWeekend = isset($input['priceWeekend']) && $input['priceWeekend'] !== '' ? (int)$input['priceWeekend'] : null;
+        $pSunday = isset($input['priceSunday']) && $input['priceSunday'] !== '' ? (int)$input['priceSunday'] : null;
+
         $stmt->execute([
             $id,
             (int)($input['catalogNumber'] ?? 1),
@@ -121,8 +150,14 @@ if ($path === 'villas') {
             (int)($input['capacity'] ?? 4),
             (int)($input['bedrooms'] ?? 1),
             (int)($input['price'] ?? 500000),
+            $pFriday,
+            $pWeekend,
+            $pSunday,
             (float)($input['rating'] ?? 4.8),
             $input['badge'] ?? '',
+            $input['whatsapp'] ?? '',
+            !empty($input['hideName']) ? 1 : 0,
+            $input['featuredFeature'] ?? '',
             $input['image'] ?? '',
             json_encode($input['images'] ?? []),
             json_encode($input['features'] ?? []),
@@ -157,6 +192,24 @@ if ($path === 'regions') {
         }, $rows);
         respond($result);
     }
+
+    if ($method === 'POST') {
+        $id = $input['id'] ?? ('reg-' . time());
+        $stmt = $pdo->prepare("INSERT INTO regions (id, name, badge, image, description, types_json)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+            name=VALUES(name), badge=VALUES(badge), image=VALUES(image),
+            description=VALUES(description), types_json=VALUES(types_json)");
+        $stmt->execute([
+            $id,
+            $input['name'] ?? '',
+            $input['badge'] ?? '',
+            $input['image'] ?? '',
+            $input['desc'] ?? '',
+            json_encode($input['types'] ?? [])
+        ]);
+        respond(['success' => true, 'id' => $id]);
+    }
 }
 
 // ============================================================================
@@ -184,6 +237,42 @@ if ($path === 'articles') {
             ];
         }, $rows);
         respond($result);
+    }
+
+    if ($method === 'POST') {
+        $id = $input['id'] ?? ('art-' . time());
+        $slug = $input['slug'] ?? (strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $input['title'] ?? ''))));
+        $stmt = $pdo->prepare("INSERT INTO articles (id, slug, title, category, location, image, summary, content, author, reading_time, meta_title, meta_desc, focus_keyword, tags_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+            slug=VALUES(slug), title=VALUES(title), category=VALUES(category), location=VALUES(location),
+            image=VALUES(image), summary=VALUES(summary), content=VALUES(content), author=VALUES(author),
+            reading_time=VALUES(reading_time), meta_title=VALUES(meta_title), meta_desc=VALUES(meta_desc),
+            focus_keyword=VALUES(focus_keyword), tags_json=VALUES(tags_json)");
+        $stmt->execute([
+            $id,
+            $slug,
+            $input['title'] ?? '',
+            $input['category'] ?? 'Panduan Wisata',
+            $input['location'] ?? 'Tawangmangu',
+            $input['image'] ?? '',
+            $input['summary'] ?? '',
+            $input['content'] ?? '',
+            $input['author'] ?? 'Admin Sekala',
+            $input['readingTime'] ?? '3 Menit',
+            $input['metaTitle'] ?? '',
+            $input['metaDesc'] ?? '',
+            $input['focusKeyword'] ?? '',
+            json_encode($input['tags'] ?? [])
+        ]);
+        respond(['success' => true, 'id' => $id]);
+    }
+
+    if ($method === 'DELETE') {
+        $id = $_GET['id'] ?? ($input['id'] ?? '');
+        $stmt = $pdo->prepare("DELETE FROM articles WHERE id = ?");
+        $stmt->execute([$id]);
+        respond(['success' => true]);
     }
 }
 

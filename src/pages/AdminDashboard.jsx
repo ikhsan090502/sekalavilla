@@ -580,8 +580,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       const filtered = articles.filter(a => a.id !== id);
       setArticles(filtered);
       storage.saveArticles(filtered);
+      villaApi.deleteArticle(id);
       onDataChanged();
-      triggerToast('Artikel berhasil dihapus!');
+      triggerToast('Artikel berhasil dihapus! ✅');
     }
   };
 
@@ -613,13 +614,15 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
     };
 
     if (editingArticle) {
-      const updated = articles.map(a => a.id === editingArticle.id ? {
-        ...a,
+      const updatedItem = {
+        ...editingArticle,
         ...articleData
-      } : a);
+      };
+      const updated = articles.map(a => a.id === editingArticle.id ? updatedItem : a);
       setArticles(updated);
       storage.saveArticles(updated);
-      triggerToast('Artikel & SEO berhasil diperbarui!');
+      villaApi.saveArticle(updatedItem, false);
+      triggerToast('Artikel & SEO berhasil diperbarui! ✅');
     } else {
       const newArt = {
         id: 'art-' + Date.now(),
@@ -629,7 +632,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       const updated = [newArt, ...articles];
       setArticles(updated);
       storage.saveArticles(updated);
-      triggerToast('Artikel baru & SEO berhasil ditambahkan!');
+      villaApi.saveArticle(newArt, true);
+      triggerToast('Artikel baru & SEO berhasil ditambahkan! ✅');
     }
 
     setArticleModalOpen(false);
