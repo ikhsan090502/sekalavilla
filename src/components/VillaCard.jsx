@@ -16,8 +16,8 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
   const catNum = villa.catalogNumber ? formatCatalogNumber(villa.catalogNumber) : null;
   const priceInfo = getVillaPriceForDate(villa, checkInDate);
 
-  // Label tampilan unit: Selalu sembunyikan nama villa asli, tampilkan tipe (nomor sudah ada di badge kuning #01)
-  const unitLabel = `Katalog ${typeLabel}`;
+  // Label tampilan unit: Selalu sembunyikan nama villa asli, tampilkan tipe & nomor katalog
+  const unitLabel = `Katalog ${typeLabel} No ${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   // Handler tombol Cek Tanggal via WA
   const handleCekTanggalWA = (e) => {

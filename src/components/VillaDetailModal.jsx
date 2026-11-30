@@ -71,8 +71,8 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
     setZoomOpen(true);
   };
 
-  // Label tampilan unit: Selalu sembunyikan nama villa asli (nomor sudah ada di badge kuning #01)
-  const unitDisplayLabel = `Katalog ${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')}`;
+  // Label tampilan unit: Selalu sembunyikan nama villa asli, gunakan nomor katalog dan tipe
+  const unitDisplayLabel = `Katalog ${villa.propertyType === 'glamping' ? 'Glamping' : (villa.propertyType === 'homestay' ? 'Homestay' : 'Villa')} No ${String(villa.catalogNumber || 1).padStart(2, '0')}`;
 
   const handleDirectWA = () => {
     const template = settings?.waTemplateVilla || 
