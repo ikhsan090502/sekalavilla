@@ -1,0 +1,46 @@
+# ============================================================================
+# .htaccess HOSTINGER - SEKALA VILLA (React SPA + SEO 301 Redirect dari WP)
+# Rename file ini menjadi ".htaccess" saat di-upload ke public_html Hostinger
+# ============================================================================
+
+# 1. BROWSER CACHE (Dipertahankan dari LiteSpeed WP untuk kecepatan maksimal)
+<IfModule mod_expires.c>
+ExpiresActive on
+ExpiresByType image/jpg A31557600
+ExpiresByType image/jpeg A31557600
+ExpiresByType image/png A31557600
+ExpiresByType image/gif A31557600
+ExpiresByType image/webp A31557600
+ExpiresByType image/svg+xml A31557600
+ExpiresByType text/css A31557600
+ExpiresByType application/javascript A31557600
+ExpiresByType font/woff2 A31557600
+</IfModule>
+
+# 2. REDIRECT 301 SEO DARI WORDPRESS LAMA (Mencegah 404 & Menjaga Ranking Google)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+
+# Redirect seluruh 214 URL produk villa lama (/product/villa-tawangmangu-no-XX/) ke katalog utama
+RewriteRule ^product/.*$ /#katalog [R=301,NE,L]
+RewriteRule ^products/?$ /#katalog [R=301,NE,L]
+RewriteRule ^filter-harga-villa/?$ /#katalog [R=301,NE,L]
+RewriteRule ^villa-di-tawangmangu/?$ /#katalog [R=301,NE,L]
+RewriteRule ^villa-kota-jogja/?$ /#katalog [R=301,NE,L]
+
+# Redirect halaman Add-ons (BBQ, Catering, Jeep, PS) ke bagian Add-ons
+RewriteRule ^(katalog-bbq|wisata-jeep|sewa-playstation|katalog-catering-1|katalog-catering-2|menu-catering)/?$ /#addons [R=301,NE,L]
+
+# Redirect halaman artikel & blog lama ke bagian Artikel
+RewriteRule ^(blog|villa-murah-tawangmangu-no-.*|harga-villa-tawangmangu-.*|villa-tawangmangu-murah-.*|info-villa-tawangmangu-.*|daftar-villa-tawangmangu-.*|sewa-villa-tawangmangu-.*|tarif-villa-tawangmangu-.*|villa-20-orang-tawangmangu-.*)/?$ /#artikel [R=301,NE,L]
+
+# 3. SITEMAP XML DINAMIS (jika memakai sitemap.php di Hostinger)
+RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+
+# 4. ROUTING REACT SPA (Pengganti # BEGIN WordPress)
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+</IfModule>

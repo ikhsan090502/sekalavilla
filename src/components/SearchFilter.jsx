@@ -464,7 +464,6 @@ export default function SearchFilter({
                 onChange={(e) => setFilters(prev => ({ ...prev, location: e.target.value }))}
                 className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-sand-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
               >
-                <option value="all">Semua Lokasi</option>
                 <option value="Tawangmangu">Tawangmangu & Kemuning</option>
                 <option value="Yogyakarta">Yogyakarta & Sleman</option>
               </select>
@@ -526,7 +525,8 @@ export default function SearchFilter({
             {/* 3. JUMLAH KAMAR TIDUR (RANGE MIN - MAX KAMAR) */}
             <div>
               <label className="block text-xs sm:text-sm font-black text-sand-900 uppercase mb-1">
-                <i className="fa-solid fa-bed text-brand-700 mr-1"></i> Kamar Tidur (Min - Max)
+                <i className={`fa-solid ${filters.propertyType === 'glamping' ? 'fa-campground text-emerald-700' : 'fa-bed text-brand-700'} mr-1`}></i>{' '}
+                {filters.propertyType === 'glamping' ? 'Jumlah Tenda / Unit (Min - Max)' : 'Kamar Tidur (Min - Max)'}
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {/* Min Kamar */}
