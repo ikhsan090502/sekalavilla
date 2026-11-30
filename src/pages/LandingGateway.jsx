@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { formatRupiah, matchFacility } from '../data/initialData';
 import { POPULAR_FACILITIES, FACILITY_CATEGORIES } from '../components/SearchFilter';
 
@@ -56,6 +56,114 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
   const [facilitySearchQuery, setFacilitySearchQuery] = useState('');
   const [selectedFacilityCategory, setSelectedFacilityCategory] = useState('all');
   const [showFacilityReminder, setShowFacilityReminder] = useState(false);
+
+  // Floating Draggable Balloon State (Balon Melayang Live Count)
+  const [balloonPos, setBalloonPos] = useState({ x: 20, y: 120 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef({ startX: 0, startY: 0, initialX: 20, initialY: 120 });
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [balloonDismissed, setBalloonDismissed] = useState(false);
+
+  // Deteksi virtual keyboard mobile / focus input agar balon tidak menutupi keyboard
+  useEffect(() => {
+    const handleFocus = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        setIsKeyboardOpen(true);
+      }
+    };
+    const handleBlur = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        setTimeout(() => {
+          if (!document.activeElement || !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+            setIsKeyboardOpen(false);
+          }
+        }, 150);
+      }
+    };
+
+    window.addEventListener('focusin', handleFocus);
+    window.addEventListener('focusout', handleBlur);
+
+    // Deteksi resize viewport (misal keyboard Android/iOS muncul)
+    const handleVisualViewportResize = () => {
+      if (window.visualViewport) {
+        const heightDiff = window.innerHeight - window.visualViewport.height;
+        if (heightDiff > 150) {
+          setIsKeyboardOpen(true);
+        } else {
+          setIsKeyboardOpen(false);
+        }
+      }
+    };
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleVisualViewportResize);
+    }
+
+    return () => {
+      window.removeEventListener('focusin', handleFocus);
+      window.removeEventListener('focusout', handleBlur);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', handleVisualViewportResize);
+      }
+    };
+  }, []);
+
+  // Handler Drag & Drop Balon (Mouse & Touch)
+  const handleTouchStartBalloon = (e) => {
+    const touch = e.touches[0];
+    dragStartRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      initialX: balloonPos.x,
+      initialY: balloonPos.y
+    };
+    setIsDragging(true);
+  };
+
+  const handleTouchMoveBalloon = (e) => {
+    if (!isDragging) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - dragStartRef.current.startX;
+    const dy = touch.clientY - dragStartRef.current.startY;
+    const maxX = window.innerWidth - 150;
+    const maxY = window.innerHeight - 80;
+    const newX = Math.max(10, Math.min(maxX, dragStartRef.current.initialX + dx));
+    const newY = Math.max(10, Math.min(maxY, dragStartRef.current.initialY + dy));
+    setBalloonPos({ x: newX, y: newY });
+  };
+
+  const handleTouchEndBalloon = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseDownBalloon = (e) => {
+    dragStartRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      initialX: balloonPos.x,
+      initialY: balloonPos.y
+    };
+    setIsDragging(true);
+
+    const handleMouseMove = (moveEvent) => {
+      const dx = moveEvent.clientX - dragStartRef.current.startX;
+      const dy = moveEvent.clientY - dragStartRef.current.startY;
+      const maxX = window.innerWidth - 160;
+      const maxY = window.innerHeight - 80;
+      const newX = Math.max(10, Math.min(maxX, dragStartRef.current.initialX + dx));
+      const newY = Math.max(10, Math.min(maxY, dragStartRef.current.initialY + dy));
+      setBalloonPos({ x: newX, y: newY });
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  };
 
   // Fasilitas Utama yang selalu tampil di baris depan + fasilitas terpilih (6 Teratas persis Halaman Utama)
   const TOP_FACILITIES = useMemo(() => POPULAR_FACILITIES.slice(0, 6), []);
@@ -1405,6 +1513,82 @@ export default function LandingGateway({ onComplete, onSkip, settings, initialFi
             </div>
 
           </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* BALON MELAYANG (FLOATING DRAGGABLE LIVE COUNT BALLOON)   */}
+      {/* ========================================================= */}
+      {!balloonDismissed && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${balloonPos.x}px`,
+            top: isKeyboardOpen ? '15px' : `${balloonPos.y}px`,
+            zIndex: 9999,
+            transition: isDragging ? 'none' : 'top 0.25s ease-out',
+            touchAction: 'none'
+          }}
+          className="select-none animate-in fade-in zoom-in-95 duration-200"
+        >
+          <div
+            onMouseDown={handleMouseDownBalloon}
+            onTouchStart={handleTouchStartBalloon}
+            onTouchMove={handleTouchMoveBalloon}
+            onTouchEnd={handleTouchEndBalloon}
+            className={`group flex items-center gap-2 px-3.5 py-2.5 rounded-full shadow-2xl border-2 transition-transform active:scale-95 cursor-grab active:cursor-grabbing backdrop-blur-md ${
+              liveCount > 0
+                ? 'bg-brand-900/95 border-amber-400 text-white shadow-brand-900/40 ring-2 ring-amber-400/50'
+                : 'bg-stone-900/95 border-terracotta-500 text-stone-200 shadow-stone-900/40'
+            }`}
+          >
+            {/* Titik Ikon Drag */}
+            <span className="text-amber-400 text-xs opacity-75 group-hover:opacity-100">
+              <i className="fa-solid fa-grip-vertical"></i>
+            </span>
+
+            {/* Konten Utama Balon: Klik untuk Langsung Buka Form/Katalog */}
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!formModalOpen) {
+                  setFormModalOpen(true);
+                } else {
+                  // Jika form sudah terbuka, submit / buka katalog
+                  const fakeEvent = { preventDefault: () => {} };
+                  handleSubmit(fakeEvent);
+                }
+              }}
+              className="flex items-center gap-2 cursor-pointer"
+              title="Klik untuk melihat villa yang cocok atau ubah kriteria"
+            >
+              <div className="flex flex-col text-left">
+                <span className="text-[9px] uppercase tracking-wider text-amber-300 font-extrabold leading-none">
+                  Live Tersedia
+                </span>
+                <span className="text-xs font-black tracking-tight flex items-center gap-1 mt-0.5">
+                  <strong className="text-amber-400 text-sm font-black">{liveCount}</strong> Villa
+                  <i className="fa-solid fa-arrow-right text-[10px] text-amber-300"></i>
+                </span>
+              </div>
+            </div>
+
+            {/* Tombol Tutup Mini */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setBalloonDismissed(true);
+              }}
+              className="w-5 h-5 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center text-[10px] transition ml-1 shrink-0"
+              title="Tutup Balon"
+            >
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          {/* Ekor Balon Kecil Halus */}
+          <div className="w-3 h-3 bg-brand-900 rotate-45 border-r border-b border-amber-400/60 mx-auto -mt-1.5 pointer-events-none shadow-xs"></div>
         </div>
       )}
 
