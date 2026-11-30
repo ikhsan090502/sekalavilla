@@ -603,7 +603,7 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className={`grid gap-3 sm:gap-6 ${
+            <div className={`grid gap-3 sm:gap-6 items-start ${
               gridCols === 1 ? 'grid-cols-1' : 'grid-cols-2'
             }`}>
               {displayVillas.map(item => (
