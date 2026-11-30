@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { formatRupiah, getVillaPriceForDate } from '../data/initialData';
 
 export default function VillaDetailModal({ villa, settings, checkInDate, onClose }) {
@@ -106,7 +107,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  return (
+  return createPortal(
     <>
       {/* ========================================================= */}
       {/* MODAL UTAMA DETAIL VILLA                                  */}
@@ -502,6 +503,7 @@ export default function VillaDetailModal({ villa, settings, checkInDate, onClose
           </div>
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }

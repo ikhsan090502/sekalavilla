@@ -108,7 +108,7 @@ export default function SearchFilter({
     : (filters.subLocation ? filters.subLocation.split(',').map(s => s.trim()).filter(Boolean) : []);
 
   return (
-    <section id="search-filter-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-3 sm:-mt-6 relative z-20">
+    <section id="search-filter-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-3 sm:-mt-6 relative">
       
       {/* 1 TOMBOL UTAMA UNTUK MEMUNCULKAN POPUP FORM (PERSIS LANDING GATEWAY) */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-sand-200 text-center space-y-4">
