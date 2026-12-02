@@ -628,8 +628,8 @@ export default function App() {
           )}
         </section>
 
-        {/* Add-Ons Section */}
-        <AddonsSection settings={settings} />
+        {/* Add-Ons & Rekomendasi Section */}
+        <AddonsSection settings={settings} activeLocation={filters.location} regions={regions} />
 
         {/* Artikel & Panduan Wisata Section */}
         <ArticlesSection 
@@ -674,8 +674,25 @@ export default function App() {
       {/* Mobile Nav */}
       <MobileBottomNav settings={settings} onOpenGateway={handleOpenLandingGateway} />
 
-      {/* Floating Action Button di Pojok Kanan Bawah: Scroll Naik ke Filter */}
-      <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-30 animate-in fade-in">
+      {/* Floating Action Buttons di Pojok Kanan Bawah: Rekomendasi + Scroll Naik ke Filter */}
+      <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-30 flex flex-col items-end gap-2 animate-in fade-in">
+        <button
+          type="button"
+          onClick={() => {
+            const el = document.getElementById('rekomendasi-section') || document.getElementById('addons-section');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+          className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-black text-xs px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xl border-2 border-brand-700 transition-all flex items-center gap-1.5 sm:gap-2 hover:scale-105 active:scale-95 group opacity-95 hover:opacity-100"
+          title="Lihat Rekomendasi & Add-Ons Berdasarkan Lokasi"
+        >
+          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-400 text-brand-950 flex items-center justify-center text-[10px] sm:text-xs">
+            <i className="fa-solid fa-star"></i>
+          </span>
+          <span className="text-[11px] sm:text-xs font-bold">
+            Rekomendasi
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={() => {

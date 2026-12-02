@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { storage } from '../services/storage';
 import { villaApi } from '../services/api';
-import { formatRupiah, DEFAULT_BANNERS, DEFAULT_VILLAS, DEFAULT_SETTINGS } from '../data/initialData';
+import { formatRupiah, DEFAULT_BANNERS, DEFAULT_VILLAS, DEFAULT_SETTINGS, ADDONS_DATA } from '../data/initialData';
 import { scrapeGoogleMaps } from '../services/scraper';
 
 // =====================================================================
@@ -182,6 +182,40 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [waTemplateVilla, setWaTemplateVilla] = useState(settings.waTemplateVilla || '');
   const [waTemplateAddon, setWaTemplateAddon] = useState(settings.waTemplateAddon || '');
 
+  // Add-Ons & Rekomendasi States
+  const [customAddons, setCustomAddons] = useState(() => {
+    if (Array.isArray(settings?.customAddons) && settings.customAddons.length > 0) {
+      return settings.customAddons;
+    }
+    const list = [];
+    Object.entries(ADDONS_DATA || {}).forEach(([catId, catObj]) => {
+      (catObj.packages || []).forEach(pkg => {
+        list.push({
+          ...pkg,
+          category: catId,
+          location: 'Semua Lokasi',
+          isRecommended: pkg.tag?.toLowerCase().includes('best') || pkg.tag?.toLowerCase().includes('favorit') || false
+        });
+      });
+    });
+    return list;
+  });
+  const [addonModalOpen, setAddonModalOpen] = useState(false);
+  const [editingAddon, setEditingAddon] = useState(null);
+  const [addonLocFilter, setAddonLocFilter] = useState('all');
+  const [addonCatFilter, setAddonCatFilter] = useState('all');
+  const [addonForm, setAddonForm] = useState({
+    name: '',
+    category: 'catering',
+    customCategory: '',
+    location: 'Tawangmangu',
+    price: 150000,
+    tag: 'Best Seller',
+    summary: '',
+    itemsText: '',
+    isRecommended: true
+  });
+
   // Sub-Accounts Management States
   const [subAccounts, setSubAccounts] = useState(() => {
     const saved = settings?.subAccounts;
@@ -333,6 +367,99 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
         storage.saveSettings(updatedSettings);
         await villaApi.saveSettings(updatedSettings);
         triggerToast(`✅ Sub-akun "${acc.name}" dihapus.`);
+        setDeleteConfirmData(null);
+      }
+    });
+  };
+
+  // ADD-ONS & REKOMENDASI HANDLERS
+  const handleOpenAddAddon = () => {
+    setEditingAddon(null);
+    setAddonForm({
+      name: '',
+      category: 'catering',
+      customCategory: '',
+      location: isSuperAdmin ? 'Tawangmangu' : (currentUser?.location || 'Tawangmangu'),
+      price: 150000,
+      tag: 'Rekomendasi',
+      summary: '',
+      itemsText: '',
+      isRecommended: true
+    });
+    setAddonModalOpen(true);
+  };
+
+  const handleOpenEditAddon = (item) => {
+    setEditingAddon(item);
+    const isStandardCat = ['bbq', 'catering', 'rental', 'jeep', 'ps'].includes(item.category);
+    setAddonForm({
+      name: item.name || '',
+      category: isStandardCat ? item.category : 'custom',
+      customCategory: isStandardCat ? '' : (item.categoryLabel || item.category || ''),
+      location: item.location || 'Semua Lokasi',
+      price: item.price || 0,
+      tag: item.tag || '',
+      summary: item.summary || '',
+      itemsText: Array.isArray(item.items) ? item.items.join('\n') : '',
+      isRecommended: Boolean(item.isRecommended)
+    });
+    setAddonModalOpen(true);
+  };
+
+  const handleSaveAddon = async (e) => {
+    e.preventDefault();
+    if (!addonForm.name.trim()) {
+      triggerToast('⚠️ Nama paket add-on wajib diisi!');
+      return;
+    }
+    const finalCat = addonForm.category === 'custom'
+      ? (addonForm.customCategory.trim().toLowerCase().replace(/[^a-z0-9]/g, '-') || 'lainnya')
+      : addonForm.category;
+    const finalCatLabel = addonForm.category === 'custom'
+      ? (addonForm.customCategory.trim() || 'Lainnya')
+      : undefined;
+
+    const newItem = {
+      id: editingAddon?.id || ('addon-' + Date.now()),
+      name: addonForm.name.trim(),
+      category: finalCat,
+      categoryLabel: finalCatLabel,
+      location: addonForm.location || 'Semua Lokasi',
+      price: parseInt(addonForm.price, 10) || 0,
+      tag: addonForm.tag.trim() || 'Paket',
+      summary: addonForm.summary.trim(),
+      items: addonForm.itemsText.split('\n').map(s => s.trim()).filter(Boolean),
+      isRecommended: Boolean(addonForm.isRecommended)
+    };
+
+    const updated = editingAddon
+      ? customAddons.map(a => a.id === editingAddon.id ? newItem : a)
+      : [newItem, ...customAddons];
+
+    setCustomAddons(updated);
+    const updatedSettings = { ...settings, customAddons: updated };
+    setSettings(updatedSettings);
+    storage.saveSettings(updatedSettings);
+    await villaApi.saveSettings(updatedSettings);
+    onDataChanged();
+    setAddonModalOpen(false);
+    triggerToast(`✅ Add-On "${newItem.name}" berhasil disimpan!`);
+  };
+
+  const handleDeleteAddon = (item) => {
+    setDeleteConfirmData({
+      type: 'addon',
+      title: 'Hapus Paket Add-On?',
+      desc: `Paket "${item.name}" (${item.location}) akan dihapus permanen.`,
+      onConfirm: async () => {
+        const updated = customAddons.filter(a => a.id !== item.id);
+        setCustomAddons(updated);
+        const updatedSettings = { ...settings, customAddons: updated };
+        setSettings(updatedSettings);
+        storage.saveSettings(updatedSettings);
+        await villaApi.saveSettings(updatedSettings);
+        onDataChanged();
+        triggerToast(`✅ Add-On "${item.name}" dihapus.`);
         setDeleteConfirmData(null);
       }
     });
@@ -970,6 +1097,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const ALL_TABS = [
     { id: 'villas', label: 'Katalog Unit Akomodasi', icon: 'fa-house-chimney-window', superOnly: false },
     { id: 'regions', label: 'Kelola Daerah & Tipe', icon: 'fa-map-location-dot', superOnly: false },
+    { id: 'addons', label: 'Kelola Add-Ons & Rekomendasi', icon: 'fa-gift', superOnly: false },
     { id: 'articles', label: 'Kelola Artikel & Halaman', icon: 'fa-newspaper', superOnly: false },
     { id: 'banners', label: 'Banner Iklan Slider', icon: 'fa-image', superOnly: false },
     { id: 'promo', label: 'Pengaturan Popup Promo', icon: 'fa-tags', superOnly: false },
@@ -2046,6 +2174,128 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
         {/* ========================================================= */}
         {/* TAB 5: REST API VPS INTEGRATION INFO                     */}
         {/* ========================================================= */}
+        {/* ========================================================= */}
+        {/* TAB: KELOLA ADD-ONS & REKOMENDASI PER DAERAH              */}
+        {/* ========================================================= */}
+        {activeTab === 'addons' && (
+          <div className="space-y-6">
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-sand-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="bg-terracotta-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-1">
+                  Layanan Ekstra & Rekomendasi
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-brand-900">
+                  Kelola Add-Ons & Rekomendasi per Daerah
+                </h2>
+                <p className="text-xs text-sand-800 mt-1">
+                  Atur paket Catering, Rental, BBQ, Jeep, atau layanan tambahan lainnya yang berbeda-beda untuk setiap daerah (Tawangmangu, Yogyakarta, Bali, dll).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddAddon}
+                className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 shrink-0 self-start sm:self-center"
+              >
+                <i className="fa-solid fa-plus"></i>
+                <span>Tambah Add-On Baru</span>
+              </button>
+            </div>
+
+            {/* Filter Lokasi & Kategori */}
+            <div className="bg-white p-4 rounded-2xl border border-sand-200 flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-sand-600 uppercase">Lokasi:</span>
+                <select
+                  value={addonLocFilter}
+                  onChange={e => setAddonLocFilter(e.target.value)}
+                  className="bg-sand-50 border border-sand-200 rounded-xl px-3 py-1.5 text-xs font-bold text-brand-900"
+                >
+                  <option value="all">Semua Lokasi</option>
+                  <option value="Semua Lokasi">Umum (Semua Lokasi)</option>
+                  <option value="Tawangmangu">Tawangmangu</option>
+                  <option value="Yogyakarta">Yogyakarta</option>
+                  <option value="Bali">Bali</option>
+                  {regions
+                    .filter(r => !['tawangmangu', 'yogyakarta', 'jogja', 'bali'].some(k => r.name.toLowerCase().includes(k)))
+                    .map(r => (
+                      <option key={r.id} value={r.name}>{r.name}</option>
+                    ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-sand-600 uppercase">Kategori:</span>
+                <select
+                  value={addonCatFilter}
+                  onChange={e => setAddonCatFilter(e.target.value)}
+                  className="bg-sand-50 border border-sand-200 rounded-xl px-3 py-1.5 text-xs font-bold text-brand-900"
+                >
+                  <option value="all">Semua Kategori</option>
+                  <option value="catering">Catering</option>
+                  <option value="rental">Rental & Transport</option>
+                  <option value="bbq">Katalog BBQ</option>
+                  <option value="jeep">Wisata Jeep</option>
+                  <option value="ps">Sewa PlayStation</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Daftar Add-Ons */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {customAddons
+                .filter(a => {
+                  if (addonLocFilter !== 'all' && (a.location || 'Semua Lokasi').toLowerCase() !== addonLocFilter.toLowerCase()) return false;
+                  if (addonCatFilter !== 'all' && a.category !== addonCatFilter) return false;
+                  if (!isSuperAdmin && currentUser?.location) {
+                    const loc = (a.location || 'Semua Lokasi').toLowerCase();
+                    if (loc !== 'semua lokasi' && !loc.includes(currentUser.location.toLowerCase())) return false;
+                  }
+                  return true;
+                })
+                .map(item => (
+                  <div key={item.id} className="bg-white rounded-3xl p-5 border border-sand-200 shadow-sm flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="bg-sand-100 text-brand-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase">
+                          {item.categoryLabel || item.category}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {item.isRecommended && (
+                            <span className="bg-amber-400 text-brand-950 text-[10px] font-black px-2 py-0.5 rounded-full">
+                              ⭐ Rekomendasi
+                            </span>
+                          )}
+                          <span className="bg-emerald-50 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                            📍 {item.location || 'Semua Lokasi'}
+                          </span>
+                        </div>
+                      </div>
+                      <h3 className="font-serif font-bold text-base text-brand-900">{item.name}</h3>
+                      <p className="text-xs text-sand-700 line-clamp-2">{item.summary}</p>
+                      <div className="text-sm font-black text-brand-800">{formatRupiah(item.price)}</div>
+                    </div>
+
+                    <div className="pt-3 border-t border-sand-100 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditAddon(item)}
+                        className="bg-sand-100 hover:bg-sand-200 text-brand-900 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-pen-to-square text-[11px]"></i> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAddon(item)}
+                        className="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-trash text-[11px]"></i> Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
         {/* ========================================================= */}
         {/* TAB: KELOLA SUB-AKUN ADMIN & BATASAN AKSES                */}
         {/* ========================================================= */}
@@ -3346,6 +3596,183 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       )}
 
       {/* ========================================================= */}
+      {/* MODAL FORM TAMBAH / EDIT ADD-ON & REKOMENDASI             */}
+      {/* ========================================================= */}
+      {addonModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setAddonModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sand-200 max-h-[92vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-sand-100">
+              <h3 className="font-serif font-bold text-lg text-brand-900">
+                {editingAddon ? 'Edit Paket Add-On' : 'Tambah Paket Add-On Baru'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAddonModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-sand-100 text-sand-800 hover:bg-sand-200 flex items-center justify-center transition"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAddon} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Nama Paket Add-On *</label>
+                <input
+                  type="text"
+                  required
+                  value={addonForm.name}
+                  onChange={e => setAddonForm({ ...addonForm, name: e.target.value })}
+                  placeholder="Contoh: Catering Nasi Jinggo Bali / Sewa Motor NMAX"
+                  className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Kategori *</label>
+                  <select
+                    value={addonForm.category}
+                    onChange={e => setAddonForm({ ...addonForm, category: e.target.value })}
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  >
+                    <option value="catering">🍽️ Catering</option>
+                    <option value="rental">🚗 Rental & Transport</option>
+                    <option value="bbq">🔥 Katalog BBQ</option>
+                    <option value="jeep">🚙 Wisata Jeep</option>
+                    <option value="ps">🎮 Sewa PlayStation</option>
+                    <option value="custom">➕ Kategori Baru (Custom)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">📍 Daerah / Lokasi *</label>
+                  <select
+                    value={addonForm.location}
+                    onChange={e => setAddonForm({ ...addonForm, location: e.target.value })}
+                    disabled={!isSuperAdmin}
+                    className={`w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900 ${!isSuperAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  >
+                    <option value="Semua Lokasi">🌍 Semua Lokasi</option>
+                    <option value="Tawangmangu">🏔️ Tawangmangu</option>
+                    <option value="Yogyakarta">🏛️ Yogyakarta</option>
+                    <option value="Bali">🏝️ Bali</option>
+                    {regions
+                      .filter(r => !['tawangmangu', 'yogyakarta', 'jogja', 'bali'].some(k => r.name.toLowerCase().includes(k)))
+                      .map(r => (
+                        <option key={r.id} value={r.name}>📍 {r.name}</option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              {addonForm.category === 'custom' && (
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Nama Kategori Baru *</label>
+                  <input
+                    type="text"
+                    required
+                    value={addonForm.customCategory}
+                    onChange={e => setAddonForm({ ...addonForm, customCategory: e.target.value })}
+                    placeholder="Contoh: Dekorasi Romantic / Spa & Massage"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Harga Paket *</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-sand-500">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={addonForm.price ? new Intl.NumberFormat('id-ID').format(addonForm.price) : ''}
+                      onChange={e => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setAddonForm({ ...addonForm, price: raw ? parseInt(raw, 10) : '' });
+                      }}
+                      placeholder="150.000"
+                      className="w-full bg-sand-50 border border-sand-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-brand-900"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Label / Tag</label>
+                  <input
+                    type="text"
+                    value={addonForm.tag}
+                    onChange={e => setAddonForm({ ...addonForm, tag: e.target.value })}
+                    placeholder="Best Seller / Porsi 10 Pax"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Ringkasan Singkat *</label>
+                <textarea
+                  rows="2"
+                  required
+                  value={addonForm.summary}
+                  onChange={e => setAddonForm({ ...addonForm, summary: e.target.value })}
+                  placeholder="Deskripsi singkat paket yang tampil di kartu..."
+                  className="w-full bg-sand-50 border border-sand-200 rounded-xl p-3 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Rincian Isi Paket (1 baris per item)</label>
+                <textarea
+                  rows="4"
+                  value={addonForm.itemsText}
+                  onChange={e => setAddonForm({ ...addonForm, itemsText: e.target.value })}
+                  placeholder={"1x Alat Grill Portable\n2kg Daging Slice\nFree Delivery ke Villa"}
+                  className="w-full bg-sand-50 border border-sand-200 rounded-xl p-3 text-xs font-mono"
+                />
+              </div>
+
+              <label className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50 border border-amber-300 cursor-pointer">
+                <div>
+                  <span className="text-xs font-black text-brand-900 block">⭐ Tampilkan di Section Rekomendasi</span>
+                  <span className="text-[11px] text-sand-700">Jika aktif, paket ini akan muncul di section Rekomendasi sesuai lokasinya.</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(addonForm.isRecommended)}
+                  onChange={e => setAddonForm({ ...addonForm, isRecommended: e.target.checked })}
+                  className="w-5 h-5 rounded text-brand-900 ml-3 shrink-0"
+                />
+              </label>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-sand-100">
+                <button
+                  type="button"
+                  onClick={() => setAddonModalOpen(false)}
+                  className="bg-sand-200 text-sand-800 font-bold text-xs px-4 py-2.5 rounded-xl hover:bg-sand-300 transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-bold text-xs px-6 py-2.5 rounded-xl shadow transition"
+                >
+                  Simpan Add-On
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
       {/* MODAL FORM BUAT / EDIT SUB-AKUN ADMIN                     */}
       {/* ========================================================= */}
       {accountModalOpen && (
@@ -3459,6 +3886,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                   {[
                     { id: 'villas', label: 'Katalog Unit Villa', icon: 'fa-house-chimney-window', desc: 'Tambah/edit/hapus unit' },
                     { id: 'regions', label: 'Daerah & Tipe', icon: 'fa-map-location-dot', desc: 'Atur daerah & foto' },
+                    { id: 'addons', label: 'Add-Ons & Rekomendasi', icon: 'fa-gift', desc: 'Catering, rental, BBQ per daerah' },
                     { id: 'articles', label: 'Artikel & Halaman', icon: 'fa-newspaper', desc: 'Tulis & edit artikel' },
                     { id: 'banners', label: 'Banner Slider', icon: 'fa-image', desc: 'Ubah banner promo atas' },
                     { id: 'promo', label: 'Popup Promo', icon: 'fa-tags', desc: 'Atur popup diskon' },
