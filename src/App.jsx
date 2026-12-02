@@ -97,8 +97,9 @@ export default function App() {
         setRegionPage(prev => ({ ...prev, active: false }));
       } else {
         setView('site');
-        // Jika tombol Back HP / Browser ditekan dan kembali ke state gateway atau state kosong
-        if (!checkIsAdminURL() && !artSlug && (!e?.state || e?.state?.screen === 'gateway')) {
+        // Jika tombol Back HP / Browser ditekan (popstate tanpa hash section) dan kembali ke state gateway
+        const isSectionHash = window.location.hash && window.location.hash !== '#admin';
+        if (e?.type === 'popstate' && !isSectionHash && !checkIsAdminURL() && !artSlug && (!e?.state || e?.state?.screen === 'gateway')) {
           setShowLandingGateway(true);
           setLocationModalOpen(false);
           setRegionPage(prev => ({ ...prev, active: false }));
