@@ -2419,8 +2419,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               <div className="bg-gradient-to-br from-brand-900 to-slate-900 text-white rounded-3xl p-5 shadow-md border border-brand-800 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl shadow">
-                      🛡️
+                    <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-base shadow">
+                      <i className="fa-solid fa-shield-halved"></i>
                     </div>
                     <div>
                       <h3 className="font-serif font-bold text-base text-white">Super Admin</h3>
@@ -2437,31 +2437,35 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
 
               {/* Sub-Admin Cards */}
-              {subAccounts.map(acc => {
+              {subAccounts.map((acc, idx) => {
                 const perms = Array.isArray(acc.permissions) ? acc.permissions : ['villas', 'regions'];
                 const permLabels = {
                   villas: 'Katalog Unit',
                   regions: 'Daerah & Tipe',
+                  addons: 'Add-Ons',
                   articles: 'Artikel',
                   banners: 'Banner',
                   promo: 'Popup Promo',
                   whatsapp: 'WhatsApp'
                 };
+                const roleTitle = acc.emoji && !['👤', '🏔️', '🏛️', '🏡', '⭐', '🧑‍💼'].includes(acc.emoji)
+                  ? acc.emoji
+                  : `Sub Admin #${idx + 1}`;
                 return (
                   <div key={acc.username} className="bg-white rounded-3xl p-5 shadow-sm border border-sand-200 flex flex-col justify-between gap-4">
                     <div className="space-y-3">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-2xl bg-sand-100 border border-sand-200 flex items-center justify-center text-xl">
-                            {acc.emoji || '👤'}
+                          <div className="w-11 h-11 rounded-2xl bg-sand-100 border border-sand-200 flex items-center justify-center text-sm font-black text-brand-900">
+                            {idx + 1}
                           </div>
                           <div>
                             <h3 className="font-serif font-bold text-base text-brand-900">{acc.name}</h3>
-                            <span className="text-xs text-sand-500 font-mono">@{acc.username}</span>
+                            <span className="text-[11px] text-sand-600 font-semibold block">{roleTitle} &bull; <span className="font-mono">@{acc.username}</span></span>
                           </div>
                         </div>
                         <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2.5 py-1 rounded-full">
-                          {acc.location ? `📍 ${acc.location}` : '🌍 Semua Lokasi'}
+                          {acc.location ? acc.location : 'Semua Lokasi'}
                         </span>
                       </div>
 
@@ -2472,7 +2476,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                         <div className="flex flex-wrap gap-1.5">
                           {perms.map(p => (
                             <span key={p} className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-lg">
-                              ✓ {permLabels[p] || p}
+                              {permLabels[p] || p}
                             </span>
                           ))}
                         </div>
@@ -3888,32 +3892,27 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
             </div>
 
             <form onSubmit={handleSaveAccount} className="space-y-4">
-              <div className="grid grid-cols-4 gap-3">
-                <div className="col-span-3">
-                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Nama Lengkap / Jabatan *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Nama Lengkap *</label>
                   <input
                     type="text"
                     required
                     value={accountForm.name}
                     onChange={e => setAccountForm({ ...accountForm, name: e.target.value })}
-                    placeholder="Contoh: Admin Cabang Jogja"
+                    placeholder="Contoh: Budi Santoso"
                     className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Ikon</label>
-                  <select
-                    value={accountForm.emoji}
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Jabatan / Urutan</label>
+                  <input
+                    type="text"
+                    value={accountForm.emoji === '👤' ? '' : accountForm.emoji}
                     onChange={e => setAccountForm({ ...accountForm, emoji: e.target.value })}
-                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-2 py-2 text-sm text-center"
-                  >
-                    <option value="👤">👤</option>
-                    <option value="🏔️">🏔️</option>
-                    <option value="🏛️">🏛️</option>
-                    <option value="🏡">🏡</option>
-                    <option value="⭐">⭐</option>
-                    <option value="🧑‍💼">🧑‍💼</option>
-                  </select>
+                    placeholder="Contoh: Admin Cabang 1 / PIC Jogja"
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-semibold text-brand-900"
+                  />
                 </div>
               </div>
 
