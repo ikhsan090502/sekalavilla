@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ADDONS_DATA, formatRupiah } from '../data/initialData';
 
 const DEFAULT_CATEGORIES = [
+  { id: 'rekomendasi', label: 'Rekomendasi', icon: 'fa-star' },
   { id: 'bbq', label: 'Katalog BBQ', icon: 'fa-fire-burner' },
   { id: 'catering', label: 'Catering', icon: 'fa-utensils' },
   { id: 'rental', label: 'Rental & Transport', icon: 'fa-car' },
@@ -27,7 +28,7 @@ function getDefaultAddonsList() {
 
 export default function AddonsSection({ settings, activeLocation = 'all', regions = [] }) {
   const [selectedLoc, setSelectedLoc] = useState(activeLocation || 'all');
-  const [activeTab, setActiveTab] = useState('bbq');
+  const [activeTab, setActiveTab] = useState('rekomendasi');
   const [selectedAddon, setSelectedAddon] = useState(null);
 
   // Sinkronkan filter lokasi saat user mengganti filter utama di atas
@@ -50,8 +51,7 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
     const fromAddons = allAddons
       .map(a => a.location)
       .filter(l => l && l !== 'Semua Lokasi');
-    const merged = Array.from(new Set([...base, ...fromRegions, ...fromAddons]));
-    return merged;
+    return Array.from(new Set([...base, ...fromRegions, ...fromAddons]));
   }, [regions, allAddons]);
 
   // Filter add-ons berdasarkan lokasi yang dipilih
@@ -67,11 +67,11 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
   // Rekomendasi khusus lokasi yang sedang dipilih
   const recommendedAddons = useMemo(() => {
     const recs = locationFilteredAddons.filter(a => a.isRecommended);
-    if (recs.length > 0) return recs.slice(0, 6);
-    return locationFilteredAddons.slice(0, 3);
+    if (recs.length > 0) return recs;
+    return locationFilteredAddons.slice(0, 6);
   }, [locationFilteredAddons]);
 
-  // Kategori yang tersedia (default + custom dari CMS)
+  // Kategori yang tersedia (Rekomendasi + default + custom dari CMS)
   const categories = useMemo(() => {
     const catMap = new Map(DEFAULT_CATEGORIES.map(c => [c.id, c]));
     locationFilteredAddons.forEach(a => {
@@ -84,21 +84,21 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
       }
     });
     return Array.from(catMap.values()).filter(c =>
-      locationFilteredAddons.some(a => a.category === c.id)
+      c.id === 'rekomendasi' || locationFilteredAddons.some(a => a.category === c.id)
     );
   }, [locationFilteredAddons]);
 
-  // Pastikan activeTab selalu valid sesuai kategori yang tersedia
+  // Pastikan activeTab selalu valid
   useEffect(() => {
     if (categories.length > 0 && !categories.some(c => c.id === activeTab)) {
       setActiveTab(categories[0].id);
     }
   }, [categories, activeTab]);
 
-  const activePackages = useMemo(
-    () => locationFilteredAddons.filter(a => a.category === activeTab),
-    [locationFilteredAddons, activeTab]
-  );
+  const activePackages = useMemo(() => {
+    if (activeTab === 'rekomendasi') return recommendedAddons;
+    return locationFilteredAddons.filter(a => a.category === activeTab);
+  }, [activeTab, recommendedAddons, locationFilteredAddons]);
 
   // Tentukan nomor WhatsApp sesuai tipe add-on & cabang lokasi
   const getAddonPhone = (type, locText) => {
@@ -133,159 +133,88 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
     window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const activeCatMeta = ADDONS_DATA[activeTab];
+  const activeCatMeta = activeTab !== 'rekomendasi' ? ADDONS_DATA[activeTab] : null;
 
   return (
     <section id="addons-section" className="bg-sand-100 py-12 sm:py-20 border-t border-sand-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div id="rekomendasi-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
 
-        {/* ========================================================= */}
-        {/* SECTION REKOMENDASI BERDASARKAN LOKASI                    */}
-        {/* ========================================================= */}
-        <div id="rekomendasi-section" className="scroll-mt-24">
-          <div className="bg-gradient-to-br from-brand-900 via-brand-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-brand-800 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <span className="bg-amber-400 text-brand-950 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 mb-2">
-                  <i className="fa-solid fa-star"></i>
-                  Rekomendasi Pilihan {selectedLoc !== 'all' ? `di ${selectedLoc}` : 'Semua Lokasi'}
-                </span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
-                  Rekomendasi Add-Ons & Layanan Liburan
-                </h2>
-                <p className="text-sand-300 text-xs sm:text-sm mt-1">
-                  Pilihan catering, rental, BBQ, & wisata terbaik yang disesuaikan dengan lokasi menginap Anda.
-                </p>
-              </div>
-
-              {/* Filter Lokasi Cepat */}
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedLoc('all')}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                    selectedLoc === 'all'
-                      ? 'bg-amber-400 text-brand-950 shadow'
-                      : 'bg-white/10 text-sand-200 hover:bg-white/20'
-                  }`}
-                >
-                  🌍 Semua
-                </button>
-                {locationOptions.map(loc => {
-                  const isActive = selectedLoc.toLowerCase() === loc.toLowerCase();
-                  return (
-                    <button
-                      key={loc}
-                      type="button"
-                      onClick={() => setSelectedLoc(loc)}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                        isActive
-                          ? 'bg-amber-400 text-brand-950 shadow'
-                          : 'bg-white/10 text-sand-200 hover:bg-white/20'
-                      }`}
-                    >
-                      📍 {loc}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {recommendedAddons.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {recommendedAddons.map(pkg => (
-                  <div
-                    key={pkg.id}
-                    className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:bg-white/15 transition"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase">
-                          {pkg.tag || pkg.category}
-                        </span>
-                        <span className="text-[10px] text-emerald-300 font-bold">
-                          📍 {pkg.location || 'Semua Lokasi'}
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-white text-sm sm:text-base">{pkg.name}</h3>
-                      <p className="text-sand-300 text-xs mt-1 line-clamp-2">{pkg.summary}</p>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                      <span className="text-amber-300 font-black text-sm">{formatRupiah(pkg.price)}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAddon(pkg)}
-                          className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition"
-                        >
-                          Detail
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOrderWA(pkg)}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1"
-                        >
-                          <i className="fa-brands fa-whatsapp"></i> Pesan
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center text-xs text-sand-300">
-                Belum ada rekomendasi khusus untuk lokasi <strong>{selectedLoc}</strong>. Silakan pilih lokasi lain atau lihat katalog di bawah.
-              </div>
-            )}
-          </div>
+        {/* Header */}
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+          <span className="bg-terracotta-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider inline-block mb-2">
+            Layanan Ekstra & Rekomendasi
+          </span>
+          <h2 className="font-serif text-2xl sm:text-4xl font-bold text-brand-900">
+            Rekomendasi & Katalog Add-Ons
+          </h2>
+          <p className="text-sand-800 text-xs sm:text-sm mt-2">
+            Pilihan catering, rental, BBQ, & wisata terbaik sesuai lokasi menginap Anda.
+          </p>
         </div>
 
-        {/* ========================================================= */}
-        {/* KATALOG LENGKAP ADD-ONS PER KATEGORI                      */}
-        {/* ========================================================= */}
-        <div>
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="bg-terracotta-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider inline-block mb-2">
-              Layanan Ekstra Liburan
-            </span>
-            <h2 className="font-serif text-2xl sm:text-4xl font-bold text-brand-900">Detail Katalog Add-Ons</h2>
-            <p className="text-sand-800 text-xs sm:text-sm mt-2">
-              Pilih kategori di bawah untuk melihat rincian isi menu, harga, & pesan langsung via WhatsApp
-              {selectedLoc !== 'all' ? ` untuk area ${selectedLoc}` : ''}.
-            </p>
-          </div>
-
-          {/* Tab Buttons */}
-          <div className="flex overflow-x-auto hide-scrollbar gap-2 mb-8 pb-2 border-b border-sand-200 justify-start sm:justify-center">
-            {categories.map(tab => (
+        {/* Filter Lokasi */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-6">
+          <button
+            type="button"
+            onClick={() => setSelectedLoc('all')}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
+              selectedLoc === 'all'
+                ? 'bg-brand-900 text-amber-300 shadow'
+                : 'bg-white text-sand-800 border border-sand-200 hover:bg-sand-200'
+            }`}
+          >
+            Semua Lokasi
+          </button>
+          {locationOptions.map(loc => {
+            const isActive = selectedLoc.toLowerCase() === loc.toLowerCase();
+            return (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition ${
-                  activeTab === tab.id
+                key={loc}
+                type="button"
+                onClick={() => setSelectedLoc(loc)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                  isActive
                     ? 'bg-brand-900 text-amber-300 shadow'
                     : 'bg-white text-sand-800 border border-sand-200 hover:bg-sand-200'
                 }`}
               >
-                <i className={`fa-solid ${tab.icon}`}></i>
-                <span>{tab.label}</span>
+                {loc}
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          {/* Active Pane */}
-          <div className="space-y-6">
-            {activeCatMeta && (
-              <div className="bg-white p-4 rounded-2xl border border-sand-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-sand-800">
-                <div>
-                  <strong className="font-bold text-brand-900 text-sm block">{activeCatMeta.title}</strong>
-                  <span>{activeCatMeta.subtitle}</span>
-                </div>
-                <span className="bg-amber-100 text-amber-900 font-extrabold px-3 py-1 rounded-lg shrink-0">{activeCatMeta.note}</span>
+        {/* Tab Kategori (Rekomendasi + BBQ + Catering + Rental + Jeep + PS) */}
+        <div className="flex overflow-x-auto hide-scrollbar gap-2 mb-8 pb-2 border-b border-sand-200 justify-start sm:justify-center">
+          {categories.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition ${
+                activeTab === tab.id
+                  ? 'bg-brand-900 text-amber-300 shadow'
+                  : 'bg-white text-sand-800 border border-sand-200 hover:bg-sand-200'
+              }`}
+            >
+              <i className={`fa-solid ${tab.icon}`}></i>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Active Pane */}
+        <div className="space-y-6">
+          {activeCatMeta && (
+            <div className="bg-white p-4 rounded-2xl border border-sand-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-sand-800">
+              <div>
+                <strong className="font-bold text-brand-900 text-sm block">{activeCatMeta.title}</strong>
+                <span>{activeCatMeta.subtitle}</span>
               </div>
-            )}
+              <span className="bg-amber-100 text-amber-900 font-extrabold px-3 py-1 rounded-lg shrink-0">{activeCatMeta.note}</span>
+            </div>
+          )}
 
+          {activePackages.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {activePackages.map(pkg => (
                 <div key={pkg.id} className="bg-white rounded-3xl p-5 border border-sand-200 shadow-sm flex flex-col justify-between space-y-4">
@@ -295,7 +224,7 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
                         {pkg.tag || 'Paket'}
                       </span>
                       <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
-                        📍 {pkg.location || 'Semua Lokasi'}
+                        {pkg.location || 'Semua Lokasi'}
                       </span>
                     </div>
                     <h3 className="font-bold text-brand-900 text-base">{pkg.name}</h3>
@@ -322,7 +251,11 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
                 </div>
               ))}
             </div>
-          </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-sand-200 p-8 text-center text-xs text-sand-600">
+              Belum ada paket tersedia untuk lokasi <strong>{selectedLoc}</strong> pada kategori ini.
+            </div>
+          )}
         </div>
       </div>
 
@@ -346,7 +279,7 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
                   {selectedAddon.tag || 'Paket'}
                 </span>
                 <span className="text-[11px] font-bold text-brand-700">
-                  📍 {selectedAddon.location || 'Semua Lokasi'}
+                  {selectedAddon.location || 'Semua Lokasi'}
                 </span>
               </div>
               <h3 className="font-serif text-xl font-bold text-brand-900">{selectedAddon.name}</h3>
