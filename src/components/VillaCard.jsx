@@ -33,9 +33,13 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
     ];
     const loc = (villa.location || '').toLowerCase();
     let phone = villa.whatsapp || '';
+    if (!phone && Array.isArray(settings?.branchWhatsapps)) {
+      const matched = settings.branchWhatsapps.find(b => b.branch && loc.includes(b.branch.toLowerCase()));
+      if (matched?.phone) phone = matched.phone;
+    }
     if (!phone) {
-      if (loc.includes('tawangmangu')) phone = settings?.whatsappPhoneTawangmangu || settings?.whatsappPhone || '6281381669735';
-      else if (loc.includes('yogya') || loc.includes('jogja')) phone = settings?.whatsappPhoneJogja || settings?.whatsappPhone || '6281381669735';
+      if (loc.includes('tawangmangu')) phone = settings?.whatsappTawangmangu || settings?.whatsappPhoneTawangmangu || settings?.whatsappPhone || '6281381669735';
+      else if (loc.includes('yogya') || loc.includes('jogja')) phone = settings?.whatsappJogja || settings?.whatsappPhoneJogja || settings?.whatsappPhone || '6281381669735';
       else phone = settings?.whatsappPhone || '6281381669735';
     }
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msgLines.join('\n'))}`, '_blank');

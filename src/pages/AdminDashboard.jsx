@@ -175,6 +175,9 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [waPhone, setWaPhone] = useState(settings.whatsappPhone || '6281381669735');
   const [waTawangmangu, setWaTawangmangu] = useState(settings.whatsappTawangmangu || '6281381669735');
   const [waJogja, setWaJogja] = useState(settings.whatsappJogja || '6281381669735');
+  const [branchWhatsapps, setBranchWhatsapps] = useState(Array.isArray(settings.branchWhatsapps) ? settings.branchWhatsapps : []);
+  const [newBranchName, setNewBranchName] = useState('');
+  const [newBranchPhone, setNewBranchPhone] = useState('');
   const [waBBQ, setWaBBQ] = useState(settings.whatsappBBQ || '6281381669735');
   const [waJeep, setWaJeep] = useState(settings.whatsappJeep || '6281381669735');
   const [waPS, setWaPS] = useState(settings.whatsappPS || '6281381669735');
@@ -906,6 +909,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       whatsappPhone: waPhone.trim(),
       whatsappTawangmangu: waTawangmangu.trim(),
       whatsappJogja: waJogja.trim(),
+      branchWhatsapps,
       whatsappBBQ: waBBQ.trim(),
       whatsappJeep: waJeep.trim(),
       whatsappPS: waPS.trim(),
@@ -2046,6 +2050,92 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                       className="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-2.5 text-xs font-bold text-brand-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <span className="text-[10px] text-sand-500 mt-1 block">Otomatis dipakai jika tamu booking unit di Yogyakarta</span>
+                  </div>
+                </div>
+
+                {/* Nomor Admin Cabang / Daerah Lainnya (Dinamis) */}
+                <div className="bg-sand-50 p-4 rounded-2xl border border-sand-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <strong className="text-xs font-bold uppercase text-brand-900 block">
+                        🌐 Nomor Admin Cabang / Daerah Lainnya (Opsional)
+                      </strong>
+                      <span className="text-[10px] text-sand-600">
+                        Tambahkan nomor WA admin khusus untuk cabang lain (misal: Bali, Malang, Bandung).
+                      </span>
+                    </div>
+                  </div>
+
+                  {branchWhatsapps.length > 0 && (
+                    <div className="space-y-2">
+                      {branchWhatsapps.map((bw, idx) => (
+                        <div key={bw.id || idx} className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sand-200">
+                          <input
+                            type="text"
+                            value={bw.branch}
+                            onChange={e => {
+                              const updated = branchWhatsapps.map((item, i) => i === idx ? { ...item, branch: e.target.value } : item);
+                              setBranchWhatsapps(updated);
+                            }}
+                            placeholder="Nama Cabang (mis: Bali)"
+                            className="w-1/3 bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-900"
+                          />
+                          <input
+                            type="text"
+                            value={bw.phone}
+                            onChange={e => {
+                              const updated = branchWhatsapps.map((item, i) => i === idx ? { ...item, phone: e.target.value } : item);
+                              setBranchWhatsapps(updated);
+                            }}
+                            placeholder="628..."
+                            className="flex-1 bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-brand-900"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setBranchWhatsapps(branchWhatsapps.filter((_, i) => i !== idx))}
+                            className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition shrink-0"
+                            title="Hapus cabang ini"
+                          >
+                            <i className="fa-solid fa-trash"></i>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newBranchName}
+                      onChange={e => setNewBranchName(e.target.value)}
+                      placeholder="Nama Cabang / Daerah (mis: Bali)"
+                      className="sm:w-1/3 bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                    />
+                    <input
+                      type="text"
+                      value={newBranchPhone}
+                      onChange={e => setNewBranchPhone(e.target.value)}
+                      placeholder="Nomor WA (mis: 628123456789)"
+                      className="flex-1 bg-white border border-sand-200 rounded-xl px-3 py-2 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newBranchName.trim() || !newBranchPhone.trim()) {
+                          triggerToast('⚠️ Isi nama cabang dan nomor WA!');
+                          return;
+                        }
+                        setBranchWhatsapps([
+                          ...branchWhatsapps,
+                          { id: 'bw-' + Date.now(), branch: newBranchName.trim(), phone: newBranchPhone.trim() }
+                        ]);
+                        setNewBranchName('');
+                        setNewBranchPhone('');
+                      }}
+                      className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-bold text-xs px-4 py-2 rounded-xl transition shrink-0"
+                    >
+                      + Tambah Cabang
+                    </button>
                   </div>
                 </div>
 

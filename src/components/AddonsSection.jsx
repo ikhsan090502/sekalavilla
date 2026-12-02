@@ -100,8 +100,13 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
     [locationFilteredAddons, activeTab]
   );
 
-  // Tentukan nomor WhatsApp sesuai tipe add-on
-  const getAddonPhone = (type) => {
+  // Tentukan nomor WhatsApp sesuai tipe add-on & cabang lokasi
+  const getAddonPhone = (type, locText) => {
+    const loc = (locText || '').toLowerCase();
+    if (loc && loc !== 'semua lokasi' && Array.isArray(settings?.branchWhatsapps)) {
+      const matched = settings.branchWhatsapps.find(b => b.branch && loc.includes(b.branch.toLowerCase()));
+      if (matched?.phone) return matched.phone;
+    }
     switch (type) {
       case 'bbq': return settings?.whatsappBBQ || settings?.whatsappPhone || '6281381669735';
       case 'jeep': return settings?.whatsappJeep || settings?.whatsappPhone || '6281381669735';
@@ -124,7 +129,7 @@ export default function AddonsSection({ settings, activeLocation = 'all', region
       .replace(/{location}/g, locText)
       .replace(/{price}/g, formatRupiah(pkg.price));
 
-    const targetPhone = getAddonPhone(pkg.category || activeTab);
+    const targetPhone = getAddonPhone(pkg.category || activeTab, locText);
     window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
