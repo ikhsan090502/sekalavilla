@@ -113,8 +113,12 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   // Banner Modal
   const [bannerModalOpen, setBannerModalOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState(null);
+  const [bannerLocFilter, setBannerLocFilter] = useState('all');
+  const [bannerSearchQuery, setBannerSearchQuery] = useState('');
+  const [bannerImgDragging, setBannerImgDragging] = useState(false);
   const [bannerForm, setBannerForm] = useState({
     imageUrl: '',
+    location: 'Semua Lokasi',
     hasText: true,
     badge: '',
     title: '',
@@ -161,8 +165,10 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [scraperError, setScraperError] = useState('');
 
   // Promo Form State
+  const [promoImgDragging, setPromoImgDragging] = useState(false);
   const [promoForm, setPromoForm] = useState({
     promoEnabled: settings.promoEnabled !== false,
+    location: settings.promoLocation || 'Semua Lokasi',
     promoTitle: settings.promoTitle || 'Diskon Rp 150.000 + Free Alat BBQ Set!',
     promoSubtitle: settings.promoSubtitle || 'Khusus booking minggu ini melalui website resmi Sekala Villa!',
     promoCode: settings.promoCode || 'SEKALAADS150',
@@ -1767,13 +1773,25 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                     </div>
                   </div>
 
-                  <div className="p-4 border-t border-sand-100 flex items-center justify-end gap-2">
-                    <button
-                      onClick={() => openEditBanner(b)}
-                      className="bg-sand-200 hover:bg-sand-300 text-sand-900 font-bold text-xs px-3 py-1.5 rounded-xl transition"
-                    >
-                      <i className="fa-solid fa-pen-to-square me-1"></i> Edit
-                    </button>
+                  <div className="p-4 border-t border-sand-100 flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg">
+                      {b.location || 'Semua Lokasi'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href="#hero-banner"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
+                      >
+                        <i className="fa-solid fa-arrow-up-right-from-square me-1"></i> Preview
+                      </a>
+                      <button
+                        onClick={() => openEditBanner(b)}
+                        className="bg-sand-200 hover:bg-sand-300 text-sand-900 font-bold text-xs px-3 py-1.5 rounded-xl transition"
+                      >
+                        <i className="fa-solid fa-pen-to-square me-1"></i> Edit
+                      </button>
                     <button
                       onClick={() => deleteBanner(b.id, b.title)}
                       className="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
@@ -3058,12 +3076,52 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                     <span className="block mt-0.5">Format: JPG / WebP / PNG &bull; Maks. <strong>3 MB</strong> &bull; Mode landscape (horizontal)</span>
                   </div>
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleBannerFileUpload}
-                  className="w-full bg-sand-50 border border-sand-200 rounded-xl p-2 text-xs"
-                />
+                {/* Daerah / Lokasi Banner */}
+                <div>
+                  <label className="block text-xs font-bold uppercase text-sand-800 mb-1">Daerah / Lokasi Banner</label>
+                  <select
+                    value={bannerForm.location || 'Semua Lokasi'}
+                    onChange={e => setBannerForm({ ...bannerForm, location: e.target.value })}
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-bold text-brand-900 mb-3"
+                  >
+                    <option value="Semua Lokasi">Semua Lokasi (Umum)</option>
+                    <option value="Tawangmangu">Tawangmangu</option>
+                    <option value="Yogyakarta">Yogyakarta</option>
+                    <option value="Bali">Bali</option>
+                    {regions
+                      .filter(r => !['tawangmangu', 'yogyakarta', 'jogja', 'bali'].some(k => r.name.toLowerCase().includes(k)))
+                      .map(r => (
+                        <option key={r.id} value={r.name}>{r.name}</option>
+                      ))}
+                  </select>
+                </div>
+
+                {/* Drag & Drop Upload Banner */}
+                <div
+                  onDragOver={e => { e.preventDefault(); setBannerImgDragging(true); }}
+                  onDragLeave={() => setBannerImgDragging(false)}
+                  onDrop={e => {
+                    e.preventDefault();
+                    setBannerImgDragging(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleBannerFileUpload({ target: { files: [file] } });
+                  }}
+                  className={`border-2 border-dashed rounded-2xl p-4 text-center transition ${
+                    bannerImgDragging ? 'border-brand-700 bg-brand-50' : 'border-sand-300 bg-sand-50 hover:border-brand-500'
+                  }`}
+                >
+                  <label className="cursor-pointer block py-2">
+                    <i className="fa-solid fa-cloud-arrow-up text-brand-700 text-xl mb-1 block"></i>
+                    <span className="text-xs font-bold text-sand-800 block">Drag & drop foto banner di sini</span>
+                    <span className="text-[10px] text-sand-500">atau klik untuk pilih file (JPG/WebP/PNG, Maks 3MB)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBannerFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
                 <p className="text-[10px] text-sand-500 mt-1">Atau masukkan URL gambar langsung di bawah ini:</p>
                 <input
                   type="url"
