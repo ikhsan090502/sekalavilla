@@ -1792,12 +1792,13 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                       >
                         <i className="fa-solid fa-pen-to-square me-1"></i> Edit
                       </button>
-                    <button
-                      onClick={() => deleteBanner(b.id, b.title)}
-                      className="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
-                    >
-                      <i className="fa-solid fa-trash me-1"></i> Hapus
-                    </button>
+                      <button
+                        onClick={() => deleteBanner(b.id, b.title)}
+                        className="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-3 py-1.5 rounded-xl transition"
+                      >
+                        <i className="fa-solid fa-trash me-1"></i> Hapus
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
