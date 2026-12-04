@@ -479,8 +479,15 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   // REGION & SUB-ADMIN TIPE AKOMODASI HANDLERS
   const handleAddRegion = (e) => {
     e.preventDefault();
-    if (!newRegionName.trim()) return;
+    if (!newRegionName.trim() || !newRegionBadge.trim()) {
+      triggerToast('⚠️ Nama Daerah dan Badge Tag Wilayah wajib diisi!');
+      return;
+    }
     const rId = newRegionName.toLowerCase().replace(/[^a-z0-9]/g, '-').trim() || ('reg-' + Date.now());
+    if (regions.some(r => r.id === rId || r.name.toLowerCase() === newRegionName.trim().toLowerCase())) {
+      triggerToast('⚠️ Daerah dengan nama tersebut sudah ada!');
+      return;
+    }
     const newReg = {
       id: rId,
       name: newRegionName.trim(),
