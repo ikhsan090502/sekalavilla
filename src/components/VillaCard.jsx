@@ -83,11 +83,18 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
           <i className="fa-solid fa-star text-amber-500 text-[10px]"></i> {villa.rating}
         </span>
 
-        {/* Lokasi kiri-bawah */}
-        <span className="absolute bottom-2 left-2 bg-slate-950/80 backdrop-blur text-white text-[10px] font-medium px-2.5 py-1 rounded-lg max-w-[60%] truncate">
-          <i className="fa-solid fa-location-dot me-1 text-emerald-400"></i>
-          {villa.location}{villa.subLocation ? ` • ${villa.subLocation}` : ''}
-        </span>
+        {/* Lokasi kiri-bawah (bertingkat agar penanda area terbaca utuh di mobile) */}
+        <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1 max-w-[65%]">
+          {villa.subLocation && (
+            <span className="bg-amber-400 text-brand-950 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-md shadow truncate max-w-full">
+              {villa.subLocation}
+            </span>
+          )}
+          <span className="bg-slate-950/80 backdrop-blur text-white text-[10px] font-medium px-2 py-0.5 rounded-lg truncate max-w-full">
+            <i className="fa-solid fa-location-dot me-1 text-emerald-400"></i>
+            {villa.location}
+          </span>
+        </div>
 
         {/* Foto count kanan-bawah */}
         <span className="absolute bottom-2 right-2 bg-white/95 text-sand-900 text-[10px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 shadow">
