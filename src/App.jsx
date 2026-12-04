@@ -693,12 +693,7 @@ export default function App() {
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }}
         onClickFilter={() => {
-          const el = document.getElementById('search-filter-section');
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' });
-          } else {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
+          handleOpenLandingGateway();
         }}
       />
 

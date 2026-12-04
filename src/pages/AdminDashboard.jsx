@@ -126,11 +126,12 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [villaModalOpen, setVillaModalOpen] = useState(false);
   const [editingVilla, setEditingVilla] = useState(null);
   const [deleteConfirmVilla, setDeleteConfirmVilla] = useState(null);
+  const [villaSearchQuery, setVillaSearchQuery] = useState('');
   // Generic delete confirm modal (artikel, banner, daerah, tipe)
   const [deleteConfirmData, setDeleteConfirmData] = useState(null);
   const [villaForm, setVillaForm] = useState({
     name: '',
-    hideName: false,
+    hideName: true,
     catalogNumber: 1,
     propertyType: 'villa', // villa | glamping | homestay
     category: 'Standard',  // Budget | Standard | Premium
@@ -725,7 +726,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
     setVillaForm({
       name: '',
-      hideName: false,
+      hideName: true,
       catalogNumber: nextCat,
       propertyType: 'villa',
       category: 'Standard',
@@ -1362,16 +1363,50 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
             )}
 
+            {/* Pencarian Cepat Unit Katalog */}
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-sand-200 flex items-center gap-3">
+              <i className="fa-solid fa-magnifying-glass text-sand-400 text-sm ml-1"></i>
+              <input
+                type="text"
+                value={villaSearchQuery}
+                onChange={e => setVillaSearchQuery(e.target.value)}
+                placeholder="Cari nomor katalog (mis: 3), nama villa, atau lokasi..."
+                className="w-full bg-transparent text-xs font-semibold text-brand-900 focus:outline-none"
+              />
+              {villaSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setVillaSearchQuery('')}
+                  className="text-sand-400 hover:text-sand-700 text-xs px-2"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {villas
                 .filter(v => {
-                  if (adminLocFilter === 'all') return true;
-                  const targetReg = regions.find(r => r.id === adminLocFilter);
-                  const regKey = (targetReg?.id === 'yogyakarta' ? 'yogyakarta' : (targetReg?.name?.split('&')[0]?.trim() || adminLocFilter)).toLowerCase();
-                  const vLoc = (v.location || '').toLowerCase();
-                  if (adminLocFilter === 'yogyakarta') return vLoc.includes('yogyakarta') || vLoc.includes('jogja');
-                  return vLoc.includes(regKey);
+                  if (adminLocFilter !== 'all') {
+                    const targetReg = regions.find(r => r.id === adminLocFilter);
+                    const regKey = (targetReg?.id === 'yogyakarta' ? 'yogyakarta' : (targetReg?.name?.split('&')[0]?.trim() || adminLocFilter)).toLowerCase();
+                    const vLoc = (v.location || '').toLowerCase();
+                    if (adminLocFilter === 'yogyakarta') {
+                      if (!vLoc.includes('yogyakarta') && !vLoc.includes('jogja')) return false;
+                    } else if (!vLoc.includes(regKey)) {
+                      return false;
+                    }
+                  }
+                  if (villaSearchQuery.trim()) {
+                    const q = villaSearchQuery.toLowerCase().trim();
+                    const matchName = (v.name || '').toLowerCase().includes(q);
+                    const matchNum = String(v.catalogNumber || '').includes(q.replace(/[^0-9]/g, '') || '___');
+                    const matchLoc = (v.location || '').toLowerCase().includes(q) || (v.subLocation || '').toLowerCase().includes(q);
+                    if (!matchName && !matchNum && !matchLoc) return false;
+                  }
+                  return true;
                 })
+                .sort((a, b) => (parseInt(a.catalogNumber) || 999) - (parseInt(b.catalogNumber) || 999))
                 .map(v => {
                 const pType = v.propertyType || 'villa';
                 const typeLabel = pType === 'glamping' ? 'Glamping' : (pType === 'homestay' ? 'Homestay' : 'Villa');
