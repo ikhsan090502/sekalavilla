@@ -249,10 +249,14 @@ export default function VillaCard({ villa, onClick, checkInDate, isLarge = false
                 </>
               ) : (
                 <>
-                  <span className="text-[8px] sm:text-[9px] uppercase font-bold text-sand-500 block leading-tight">Mulai Dari</span>
+                  <span className="text-[8px] sm:text-[9px] uppercase font-bold text-sand-500 block leading-tight">
+                    Range Harga / Malam
+                  </span>
                   <div className="flex items-baseline gap-1 flex-wrap">
                     <span className="text-xs sm:text-base font-black text-brand-900 leading-tight">
-                      {formatRupiah(priceInfo.minPrice)}
+                      {priceInfo.minPrice === priceInfo.maxPrice
+                        ? formatRupiah(priceInfo.minPrice)
+                        : `${formatRupiah(priceInfo.minPrice)} – ${formatRupiah(priceInfo.maxPrice)}`}
                     </span>
                     <span className="text-[9px] text-sand-500">/malam</span>
                   </div>

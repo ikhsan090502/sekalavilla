@@ -98,6 +98,13 @@ export default function App() {
         setRegionPage(prev => ({ ...prev, active: false }));
       } else {
         setView('site');
+        // Jika ada modal/popup terbuka saat tombol Back ditekan, tutup modalnya dulu (jangan langsung ke landing page)
+        if (e?.type === 'popstate' && (selectedVilla || selectedArticle || locationModalOpen)) {
+          setSelectedVilla(null);
+          setSelectedArticle(null);
+          setLocationModalOpen(false);
+          return;
+        }
         // Jika tombol Back HP / Browser ditekan (popstate tanpa hash section) dan kembali ke state gateway
         const isSectionHash = window.location.hash && window.location.hash !== '#admin';
         if (e?.type === 'popstate' && !isSectionHash && !checkIsAdminURL() && !artSlug && (!e?.state || e?.state?.screen === 'gateway')) {
