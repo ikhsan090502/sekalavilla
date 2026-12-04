@@ -8,6 +8,7 @@ import SearchFilter from './components/SearchFilter';
 import VillaCard from './components/VillaCard';
 import VillaDetailModal from './components/VillaDetailModal';
 import AddonsSection from './components/AddonsSection';
+import FloatingActionBalloons from './components/FloatingActionBalloons';
 import ArticlesSection from './components/ArticlesSection';
 import ArticleDetailModal from './components/ArticleDetailModal';
 import LocationSelectModal from './components/LocationSelectModal';
@@ -675,49 +676,24 @@ export default function App() {
       {/* Mobile Nav */}
       <MobileBottomNav settings={settings} onOpenGateway={handleOpenLandingGateway} />
 
-      {/* Floating Action Buttons di Pojok Kanan Bawah: Rekomendasi + Scroll Naik ke Filter */}
-      <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-30 flex flex-col items-end gap-2 animate-in fade-in">
-        <button
-          type="button"
-          onClick={() => {
-            const el = document.getElementById('rekomendasi-section') || document.getElementById('addons-section');
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }}
-          className="bg-brand-900 hover:bg-brand-800 text-amber-300 font-black text-xs px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-xl border-2 border-brand-700 transition-all flex items-center gap-1.5 sm:gap-2 hover:scale-105 active:scale-95 group opacity-95 hover:opacity-100"
-          title="Lihat Rekomendasi & Add-Ons Berdasarkan Lokasi"
-        >
-          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-400 text-brand-950 flex items-center justify-center text-[10px] sm:text-xs">
-            <i className="fa-solid fa-star"></i>
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold">
-            Rekomendasi
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            const el = document.getElementById('search-filter-section');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth' });
-            } else {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-          }}
-          className="bg-amber-400 hover:bg-amber-300 text-brand-950 font-black text-xs px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-xl border-2 border-amber-500 transition-all flex items-center gap-1.5 sm:gap-2 hover:scale-105 active:scale-95 group opacity-90 hover:opacity-100"
-          title="Sesuaikan Pilihan Villa Anda"
-        >
-          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-brand-950 text-amber-300 flex items-center justify-center text-[10px] sm:text-xs group-hover:-translate-y-0.5 transition-transform">
-            <i className="fa-solid fa-arrow-up"></i>
-          </span>
-          <span className="hidden xs:inline sm:inline text-xs font-bold">
-            Sesuaikan Pilihan Villa ({displayVillas.length})
-          </span>
-          <span className="inline xs:hidden sm:hidden text-[11px] font-black">
-            Filter ({displayVillas.length})
-          </span>
-        </button>
-      </div>
+      {/* Floating Action Balloons (Draggable, Ikuti Keyboard, Dinamis sesuai Filter/Ketikan) */}
+      <FloatingActionBalloons
+        filters={filters}
+        displayCount={displayVillas.length}
+        isLanding={false}
+        onClickRekomendasi={() => {
+          const el = document.getElementById('rekomendasi-section') || document.getElementById('addons-section');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }}
+        onClickFilter={() => {
+          const el = document.getElementById('search-filter-section');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+      />
 
       {/* Villa Detail Modal (1:1 aspect ratio) */}
       {selectedVilla && (
