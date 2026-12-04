@@ -2135,22 +2135,36 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                 </div>
 
                 {/* Nomor Admin Cabang / Daerah Lainnya (Dinamis) */}
-                <div className="bg-sand-50 p-4 rounded-2xl border border-sand-200 space-y-3">
-                  <div className="flex items-center justify-between">
+                <div className="bg-sand-50 p-4 sm:p-5 rounded-2xl border border-sand-200 space-y-4">
+                  <div className="flex items-center justify-between border-b border-sand-200 pb-2.5">
                     <div>
                       <strong className="text-xs font-bold uppercase text-brand-900 block">
-                        🌐 Nomor Admin Cabang / Daerah Lainnya (Opsional)
+                        Nomor Admin Cabang / Daerah Lainnya
                       </strong>
-                      <span className="text-[10px] text-sand-600">
-                        Tambahkan nomor WA admin khusus untuk cabang lain (misal: Bali, Malang, Bandung).
+                      <span className="text-[11px] text-sand-600">
+                        Atur nomor WhatsApp admin per daerah (misal: Bali, Malang, Bandung).
                       </span>
                     </div>
+                    <span className="text-[10px] font-bold bg-white border border-sand-200 text-brand-900 px-2.5 py-1 rounded-lg">
+                      {branchWhatsapps.length} Cabang
+                    </span>
                   </div>
 
                   {branchWhatsapps.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {branchWhatsapps.map((bw, idx) => (
-                        <div key={bw.id || idx} className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sand-200">
+                        <div key={bw.id || idx} className="bg-white p-3 rounded-xl border border-sand-200 space-y-2 shadow-2xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase text-sand-500">Cabang #{idx + 1}</span>
+                            <button
+                              type="button"
+                              onClick={() => setBranchWhatsapps(branchWhatsapps.filter((_, i) => i !== idx))}
+                              className="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-[10px] transition"
+                              title="Hapus cabang ini"
+                            >
+                              <i className="fa-solid fa-trash"></i>
+                            </button>
+                          </div>
                           <input
                             type="text"
                             value={bw.branch}
@@ -2159,7 +2173,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                               setBranchWhatsapps(updated);
                             }}
                             placeholder="Nama Cabang (mis: Bali)"
-                            className="w-1/3 bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-900"
+                            className="w-full bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-900"
                           />
                           <input
                             type="text"
@@ -2169,16 +2183,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                               setBranchWhatsapps(updated);
                             }}
                             placeholder="628..."
-                            className="flex-1 bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-brand-900"
+                            className="w-full bg-sand-50 border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-brand-900"
                           />
-                          <button
-                            type="button"
-                            onClick={() => setBranchWhatsapps(branchWhatsapps.filter((_, i) => i !== idx))}
-                            className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition shrink-0"
-                            title="Hapus cabang ini"
-                          >
-                            <i className="fa-solid fa-trash"></i>
-                          </button>
                         </div>
                       ))}
                     </div>
