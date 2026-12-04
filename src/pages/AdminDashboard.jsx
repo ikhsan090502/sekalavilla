@@ -238,6 +238,8 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   });
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
+  const [accountLocFilter, setAccountLocFilter] = useState('all');
+  const [accountSearchQuery, setAccountSearchQuery] = useState('');
   const [accountForm, setAccountForm] = useState({
     username: '',
     password: '',
@@ -347,6 +349,10 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
     let updated;
     if (editingAccount) {
+      if (uname !== editingAccount.username && subAccounts.some(a => a.username === uname)) {
+        triggerToast('⚠️ Username sudah digunakan akun lain!');
+        return;
+      }
       updated = subAccounts.map(a => a.username === editingAccount.username ? newAcc : a);
     } else {
       if (subAccounts.some(a => a.username === uname)) {
@@ -4068,11 +4074,10 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                   <input
                     type="text"
                     required
-                    disabled={Boolean(editingAccount)}
                     value={accountForm.username}
                     onChange={e => setAccountForm({ ...accountForm, username: e.target.value.toLowerCase().replace(/\s+/g, '') })}
                     placeholder="contoh: admin.jogja"
-                    className={`w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-mono font-bold ${editingAccount ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
                   />
                 </div>
                 <div>
