@@ -84,6 +84,7 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   const [articleModalOpen, setArticleModalOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState(null);
   const [articleLocFilter, setArticleLocFilter] = useState('all');
+  const [articleSearchQuery, setArticleSearchQuery] = useState('');
   const [articleForm, setArticleForm] = useState({
     title: '',
     category: 'Panduan Wisata',
@@ -1951,19 +1952,49 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
             )}
 
+            {/* Pencarian Artikel */}
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-sand-200 flex items-center gap-3">
+              <i className="fa-solid fa-magnifying-glass text-sand-400 text-sm ml-1"></i>
+              <input
+                type="text"
+                value={articleSearchQuery}
+                onChange={e => setArticleSearchQuery(e.target.value)}
+                placeholder="Cari judul artikel, kategori, atau lokasi..."
+                className="w-full bg-transparent text-xs font-semibold text-brand-900 focus:outline-none"
+              />
+              {articleSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setArticleSearchQuery('')}
+                  className="text-sand-400 hover:text-sand-700 text-xs px-2"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              )}
+            </div>
+
             {/* List Artikel */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {articles
                 .filter(art => {
                   // Sub-admin: hanya artikel lokasinya
-                  if (!isSuperAdmin) {
+                  if (!isSuperAdmin && currentUser?.location) {
                     const loc = (art.location || '').toLowerCase();
-                    return loc.includes((currentUser?.location || '').toLowerCase());
+                    if (!loc.includes(currentUser.location.toLowerCase())) return false;
                   }
                   // Super admin: filter per tab
-                  if (!articleLocFilter || articleLocFilter === 'all') return true;
-                  const loc = (art.location || '').toLowerCase();
-                  return loc.includes(articleLocFilter.toLowerCase());
+                  if (articleLocFilter && articleLocFilter !== 'all') {
+                    const loc = (art.location || '').toLowerCase();
+                    if (!loc.includes(articleLocFilter.toLowerCase())) return false;
+                  }
+                  if (articleSearchQuery.trim()) {
+                    const q = articleSearchQuery.toLowerCase().trim();
+                    const matchTitle = (art.title || '').toLowerCase().includes(q);
+                    const matchCat = (art.category || '').toLowerCase().includes(q);
+                    const matchLoc = (art.location || '').toLowerCase().includes(q);
+                    if (!matchTitle && !matchCat && !matchLoc) return false;
+                  }
+                  return true;
                 })
                 .map((art) => {
                   const artLocRaw = art.location || 'Tawangmangu';
@@ -1995,6 +2026,14 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
                       </div>
 
                       <div className="pt-3 border-t border-sand-100 flex items-center justify-end gap-2 mt-4">
+                        <a
+                          href={`?article=${art.slug || art.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
+                        >
+                          <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i> Preview
+                        </a>
                         <button
                           onClick={() => handleOpenEditArticle(art)}
                           className="bg-sand-100 hover:bg-sand-200 text-brand-900 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
