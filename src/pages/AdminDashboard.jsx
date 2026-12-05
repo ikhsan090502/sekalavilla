@@ -238,14 +238,19 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   });
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
+  const [accountStep, setAccountStep] = useState(1);
   const [accountLocFilter, setAccountLocFilter] = useState('all');
   const [accountSearchQuery, setAccountSearchQuery] = useState('');
   const [accountForm, setAccountForm] = useState({
     username: '',
     password: '',
+    confirmPassword: '',
     name: '',
+    email: '',
+    whatsapp: '',
+    entity: 'sekala',
     location: 'Tawangmangu',
-    emoji: '👤',
+    emoji: 'Admin Cabang',
     permissions: ['villas', 'regions']
   });
 
@@ -284,12 +289,17 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
   // SUB-ACCOUNT HANDLERS
   const handleOpenAddAccount = () => {
     setEditingAccount(null);
+    setAccountStep(1);
     setAccountForm({
       username: '',
       password: '',
+      confirmPassword: '',
       name: '',
+      email: '',
+      whatsapp: '',
+      entity: 'sekala',
       location: regions[0]?.name?.split(' ')[0] || 'Tawangmangu',
-      emoji: '👤',
+      emoji: 'Admin Cabang',
       permissions: ['villas', 'regions']
     });
     setAccountModalOpen(true);
@@ -297,12 +307,17 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
 
   const handleOpenEditAccount = (acc) => {
     setEditingAccount(acc);
+    setAccountStep(1);
     setAccountForm({
       username: acc.username || '',
       password: acc.password || '',
+      confirmPassword: acc.password || '',
       name: acc.name || '',
+      email: acc.email || '',
+      whatsapp: acc.whatsapp || '',
+      entity: acc.entity || 'sekala',
       location: acc.location || 'all',
-      emoji: acc.emoji || '👤',
+      emoji: acc.emoji || 'Admin Cabang',
       permissions: Array.isArray(acc.permissions) ? acc.permissions : ['villas', 'regions']
     });
     setAccountModalOpen(true);
@@ -342,8 +357,11 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
       password: accountForm.password,
       role: 'subadmin',
       name: accountForm.name.trim(),
+      email: accountForm.email?.trim() || '',
+      whatsapp: accountForm.whatsapp?.trim() || '',
+      entity: accountForm.entity || 'sekala',
       location: accountForm.location === 'all' ? null : accountForm.location,
-      emoji: accountForm.emoji || '👤',
+      emoji: accountForm.emoji || 'Admin Cabang',
       permissions: accountForm.permissions
     };
 
@@ -2525,6 +2543,44 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </button>
             </div>
 
+            {/* Filter Daerah & Pencarian Sub-Akun */}
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-sand-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-sand-600 uppercase shrink-0">Daerah:</span>
+                <select
+                  value={accountLocFilter}
+                  onChange={e => setAccountLocFilter(e.target.value)}
+                  className="bg-sand-50 border border-sand-200 rounded-xl px-3 py-1.5 text-xs font-bold text-brand-900"
+                >
+                  <option value="all">Semua Daerah</option>
+                  <option value="semua">Akses Semua Lokasi</option>
+                  <option value="Tawangmangu">Tawangmangu</option>
+                  <option value="Yogyakarta">Yogyakarta</option>
+                  <option value="Bali">Bali</option>
+                  {regions
+                    .filter(r => !['tawangmangu', 'yogyakarta', 'jogja', 'bali'].some(k => r.name.toLowerCase().includes(k)))
+                    .map(r => (
+                      <option key={r.id} value={r.name}>{r.name}</option>
+                    ))}
+                </select>
+              </div>
+              <div className="flex-1 flex items-center gap-2 bg-sand-50 border border-sand-200 rounded-xl px-3 py-1.5">
+                <i className="fa-solid fa-magnifying-glass text-sand-400 text-xs"></i>
+                <input
+                  type="text"
+                  value={accountSearchQuery}
+                  onChange={e => setAccountSearchQuery(e.target.value)}
+                  placeholder="Cari nama, username, atau daerah sub-akun..."
+                  className="w-full bg-transparent text-xs font-semibold text-brand-900 focus:outline-none"
+                />
+                {accountSearchQuery && (
+                  <button type="button" onClick={() => setAccountSearchQuery('')} className="text-sand-400 hover:text-sand-700 text-xs">
+                    <i className="fa-solid fa-xmark"></i>
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Daftar Akun */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Super Admin Card */}
@@ -2549,7 +2605,22 @@ export default function AdminDashboard({ onBackToSite, onDataChanged }) {
               </div>
 
               {/* Sub-Admin Cards */}
-              {subAccounts.map((acc, idx) => {
+              {subAccounts
+                .filter(acc => {
+                  if (accountLocFilter === 'semua' && acc.location) return false;
+                  if (accountLocFilter !== 'all' && accountLocFilter !== 'semua') {
+                    if (!acc.location || !acc.location.toLowerCase().includes(accountLocFilter.toLowerCase())) return false;
+                  }
+                  if (accountSearchQuery.trim()) {
+                    const q = accountSearchQuery.toLowerCase().trim();
+                    const matchName = (acc.name || '').toLowerCase().includes(q);
+                    const matchUser = (acc.username || '').toLowerCase().includes(q);
+                    const matchLoc = (acc.location || 'Semua Lokasi').toLowerCase().includes(q);
+                    if (!matchName && !matchUser && !matchLoc) return false;
+                  }
+                  return true;
+                })
+                .map((acc, idx) => {
                 const perms = Array.isArray(acc.permissions) ? acc.permissions : ['villas', 'regions'];
                 const permLabels = {
                   villas: 'Katalog Unit',
